@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 mTuner (called mCast from 0.2.4 to 0.3.8, and ManorCast before that) is numbered on its own, by generation: 0.1 was the private fork of PrismCast 1.14, and 0.2 is this public fork of PrismCast 2.0.1. The 1.x and 2.x
 entries below the mTuner, mCast and ManorCast ones are HJD's, for the PrismCast releases mTuner is built on.
 
+## 0.3.12 (2026-12-21)
+  * Fix: **dedicated-screen tuners that never started** ("Dedicated-screen tuner 1 could not start, so this stream uses the shared window: Missing X server to start the headful browser"). In Docker with an Intel or AMD GPU, each tuner's virtual screen is GPU-backed (`-vfbdevice /dev/dri/renderD128`), like the main one. On some hosts that screen opens its socket but never serves Chrome, so every dedicated tune fell back to the shared window. When it happens now, the tuner starts again on a plain virtual screen at once, and every tuner after it starts on one too, until mTuner restarts. The log says so once.
+  * Fix: a tuner's screen counts as ready only when the X server completes a real X11 connection handshake, instead of when its socket merely accepts a connection.
+  * Change: when a tuner's screen fails, the log carries what Xvfb itself said, instead of only Chrome's "Missing X server".
+
 ## 0.3.11 (2026-12-21)
   * New: a **filter** above the channel list. Type part of a name, such as `ESPN`, and only the channels whose name holds it stay shown (ESPN, ESPN2, ESPNU, ESPNews, ESPN Deportes), with a count of how many match. It sits beside the tag filter and is cleared by reloading the page.
   * New: a channel can hold **any number of sources**. **Add Source** on a channel's Sources tab is now on every channel, including channels you added and channels that already have a custom URL. A built-in channel's first added URL still becomes its custom source beside the original; every one after that, and any on a channel you added, is stored as a source of its own (key `<channel>-<site>`, such as `lovenature-pluto`), which you order, switch off or remove like any other.

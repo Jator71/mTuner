@@ -27,15 +27,17 @@ import { launchWithCaptureExtension } from "../capture/index.ts";
 import path from "node:path";
 import { seedProfilePreferences } from "../browser/chrome/profileSeed.ts";
 import { createConnection } from "node:net";
+import type { ChildProcess } from "node:child_process";
 import { spawn } from "node:child_process";
 import { systemClock } from "homebridge-plugin-utils";
 
 let pool: Nullable<TunerPool> = null;
 
 /**
- * Whether an X server answers on a display's socket: a connection that opens means a server is listening.
+ * Whether an X server answers on a display's socket: the X11 connection handshake has to succeed, not just the socket connect. A server can hold its socket open
+ * while it is still setting up its screen, or after that set-up has failed, and Chrome reports such a display as "Missing X server".
  * @param socket - The display's Unix socket.
- * @returns True when a connection opens within half a second.
+ * @returns True when the server accepts an X11 connection within a second.
  */
 export async function probeDisplay(socket: string): Promise<boolean> {
 
@@ -43,9 +45,14 @@ export async function probeDisplay(socket: string): Promise<boolean> {
   const connection = createConnection({ path: socket });
   const giveUp = new AbortController();
 
-  connection.once("connect", () => resolve(true));
+  // The connection setup request: little-endian byte order, protocol 11.0, no authorization (the tuner's Xvfb runs with -ac).
+  connection.once("connect", () => connection.write(Buffer.from([ 0x6c, 0, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0 ])));
+
+  // The reply's first byte is 1 when the server accepted the connection, 0 when it refused it and 2 when it asks for authentication.
+  connection.once("data", (reply: Buffer) => resolve(reply[0] === 1));
   connection.once("error", () => resolve(false));
-  systemClock.delay(500, { signal: giveUp.signal }).then(() => resolve(false), () => undefined);
+  connection.once("close", () => resolve(false));
+  systemClock.delay(1000, { signal: giveUp.signal }).then(() => resolve(false), () => undefined);
 
   const answer = await promise;
 
@@ -53,6 +60,49 @@ export async function probeDisplay(socket: string): Promise<boolean> {
   connection.destroy();
 
   return answer;
+}
+
+// The last lines each tuner's Xvfb wrote to its standard error, so a display that fails can say why.
+const xvfbOutputs = new WeakMap<ChildProcess, string[]>();
+
+/**
+ * Starts a tuner's Xvfb, keeping the last lines it writes to standard error.
+ * @param args - The Xvfb arguments.
+ * @returns The Xvfb process.
+ */
+export function spawnXvfb(args: string[]): ChildProcess {
+
+  const xvfb = spawn("Xvfb", args, { detached: false, stdio: [ "ignore", "ignore", "pipe" ] });
+  const lines: string[] = [];
+
+  xvfbOutputs.set(xvfb, lines);
+
+  xvfb.stderr.setEncoding("utf8");
+  xvfb.stderr.on("data", (chunk: string) => {
+
+    // xkbcomp's keysym warnings are noise on every start, so only the server's own lines are kept.
+    for(const line of chunk.split("\n").map((text) => text.trim())) {
+
+      if((line.length > 0) && !/^>|^Errors from xkbcomp|Could not resolve keysym|^\(EE\)\s*$/.test(line)) {
+
+        lines.push(line);
+      }
+    }
+
+    lines.splice(0, Math.max(lines.length - 8, 0));
+  });
+
+  return xvfb;
+}
+
+/**
+ * The last lines a tuner's Xvfb wrote.
+ * @param xvfb - The Xvfb process.
+ * @returns The lines, joined.
+ */
+export function xvfbOutput(xvfb: ChildProcess): string {
+
+  return (xvfbOutputs.get(xvfb) ?? []).join(" | ");
 }
 
 // Whether a process is alive.
@@ -148,7 +198,8 @@ export function getTunerPool(): TunerPool {
 
       seedProfilePreferences(profileDir, false);
     },
-    spawnXvfb: (args: string[]) => spawn("Xvfb", args, { detached: false, stdio: "ignore" })
+    spawnXvfb,
+    xvfbOutput
   });
 
   return pool;

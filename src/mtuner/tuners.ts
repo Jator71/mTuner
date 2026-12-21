@@ -165,6 +165,9 @@ export interface TunerPoolPorts {
   // Whether an X server answers on a display's socket. Optional: without it, the socket's existence is taken as ready.
   readonly probeDisplay?: (socket: string) => Promise<boolean>;
 
+  // The last lines a tuner's Xvfb wrote, for the log when its display fails. Optional: without it, failures carry no Xvfb output.
+  readonly xvfbOutput?: (xvfb: ChildProcess) => string;
+
   // Clears what a display left behind before a tuner's Xvfb starts on it: a lock and socket whose server is gone, or a server still holding the display from
   // an earlier run. Optional: without it, nothing is cleared.
   readonly clearStaleDisplay?: (display: number) => Promise<void>;
@@ -209,6 +212,9 @@ export class TunerPool {
   #target: number;
   #tuners: Tuner[] = [];
   #warnedUnsupported = false;
+
+  // Set once a GPU-backed tuner display (the Xvfb arguments, such as -vfbdevice) failed to serve Chrome, so every tuner from then on starts a plain display.
+  #plainDisplays = false;
 
   public constructor(settings: TunerPoolSettings, ports: TunerPoolPorts) {
 
@@ -432,7 +438,33 @@ export class TunerPool {
     return tuner.starting;
   }
 
+  /* A tuner starts on a display with the same GPU backing as the main display (the Xvfb arguments, -vfbdevice in the Docker image). On some hosts that display
+   * comes up far enough to open its socket but never serves Chrome ("Missing X server to start the headful browser"), so the tuner fell back to the shared
+   * window every time. When the GPU-backed display fails that way, the tuner starts again on a plain display, and every tuner after it starts on one too.
+   */
   async #start(tuner: Tuner, size: PixelSize): Promise<Browser> {
+
+    const extra = this.#plainDisplays ? [] : this.#settings.xvfbArgs;
+
+    try {
+
+      return await this.#startOn(tuner, size, extra);
+    } catch(error) {
+
+      if((extra.length === 0) || !/Missing X server|Xvfb did not start|X server did not answer/i.test(formatError(error))) {
+
+        throw error;
+      }
+
+      LOG.warn("Dedicated-screen tuner %d's GPU-backed display (Xvfb %s) did not serve Chrome: %s. Dedicated-screen tuners use plain displays from now on.",
+        tuner.index + 1, extra.join(" "), formatError(error));
+      this.#plainDisplays = true;
+
+      return this.#startOn(tuner, size, []);
+    }
+  }
+
+  async #startOn(tuner: Tuner, size: PixelSize, extra: readonly string[]): Promise<Browser> {
 
     await this.#stop(tuner);
 
@@ -447,16 +479,24 @@ export class TunerPool {
      */
     await ports.clearStaleDisplay?.(tuner.display);
 
-    const xvfb = ports.spawnXvfb(xvfbArgsFor(tuner.display, size, this.#settings.xvfbArgs));
+    const xvfb = ports.spawnXvfb(xvfbArgsFor(tuner.display, size, extra));
 
     tuner.xvfb = xvfb;
 
-    // Ready means the socket exists, this Xvfb is still running, and an X server answers on it.
+    // What Xvfb said, added to a failure so the log shows why a display did not come up.
+    const said = (): string => {
+
+      const output = ports.xvfbOutput?.(xvfb).trim() ?? "";
+
+      return (output.length > 0) ? " (Xvfb said: " + output + ")" : "";
+    };
+
+    // Ready means the socket exists, this Xvfb is still running, and an X server completes the X11 connection handshake on it.
     for(let waited = 0; ; waited += 100) {
 
       if(xvfb.exitCode !== null) {
 
-        throw new Error("Xvfb did not start on display :" + String(tuner.display) + " (exit code " + String(xvfb.exitCode) + ")");
+        throw new Error("Xvfb did not start on display :" + String(tuner.display) + " (exit code " + String(xvfb.exitCode) + ")" + said());
       }
 
       if(ports.exists(socket) && ((await ports.probeDisplay?.(socket)) ?? true) && (xvfb.exitCode === null)) {
@@ -466,7 +506,8 @@ export class TunerPool {
 
       if(waited >= XVFB_START_TIMEOUT_MS) {
 
-        throw new Error("Xvfb did not start on display :" + String(tuner.display));
+        throw new Error((ports.exists(socket) ? "The X server did not answer on display :" : "Xvfb did not start on display :") + String(tuner.display) +
+          said());
       }
 
       await ports.delay(100);
@@ -500,7 +541,14 @@ export class TunerPool {
 
       LOG.warn("Dedicated-screen tuner %d's Chrome could not reach display :%d. Trying once more.", tuner.index + 1, tuner.display);
       await ports.delay(500);
-      capture = await ports.launchCapture(ports.launch, options);
+
+      try {
+
+        capture = await ports.launchCapture(ports.launch, options);
+      } catch(retryError) {
+
+        throw new Error(formatError(retryError) + said(), { cause: retryError });
+      }
     }
 
     const bound = timeoutSignal(EXTENSION_CONNECT_TIMEOUT_MS, { reason: new Error("The capture extension did not connect in tuner " + String(tuner.index + 1) +

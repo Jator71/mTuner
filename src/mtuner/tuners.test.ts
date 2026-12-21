@@ -369,6 +369,37 @@ describe("TunerPool", () => {
     assert.equal(tries, 2);
   });
 
+  test("a GPU-backed display Chrome cannot reach is replaced by a plain one, for every tuner after it too", async () => {
+
+    const base = makePorts();
+    const ports = makePorts({ launchCapture: async (launch, options): Promise<CaptureBrowser> => {
+
+      if(ports.xvfbs.at(-1)?.includes("-vfbdevice")) {
+
+        throw new Error("Missing X server to start the headful browser.");
+      }
+
+      return base.launchCapture(launch, options);
+    }, xvfbOutput: (): string => "vfb: DRI3 init failed" });
+    const pool = new TunerPool(readTunerPoolSettings({ MTUNER_TUNERS: "2", MTUNER_TUNER_XVFB_ARGS: "-vfbdevice /dev/dri/renderD128" }), ports);
+
+    assert.ok(await pool.acquire(SIZE));
+    assert.ok(await pool.acquire(SIZE));
+    assert.deepEqual(ports.xvfbs.map((args) => args.includes("-vfbdevice")), [ true, false, false ]);
+  });
+
+  test("a display that fails with no GPU backing is not tried again", async () => {
+
+    const ports = makePorts({ launchCapture: async (): Promise<CaptureBrowser> => {
+
+      throw new Error("Missing X server to start the headful browser.");
+    } });
+    const pool = new TunerPool(readTunerPoolSettings({ MTUNER_TUNERS: "1" }), ports);
+
+    assert.equal(await pool.acquire(SIZE), null);
+    assert.equal(ports.xvfbs.length, 1);
+  });
+
   test("a tuner whose profile copy fails still starts", async () => {
 
     const ports = makePorts({ copyLogins: (): number => { throw new Error("disk full"); } });
