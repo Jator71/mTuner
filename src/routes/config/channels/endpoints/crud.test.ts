@@ -1058,6 +1058,106 @@ describe("forceCapture on the user-channel path (POST /config/channels, PUT /con
   });
 });
 
+describe("mTuner: a channel's added sources, each with its own stream method (PUT /config/channels/:key)", () => {
+
+  let dir: string;
+  let create: RequestHandler;
+  let put: RequestHandler;
+
+  // Answers a handler's envelope.
+  const answerOf = (call: ReturnType<typeof makeReqRes>): Record<string, unknown> => call.json.mock.calls[0]?.arguments[0] as Record<string, unknown>;
+
+  beforeEach(async () => {
+
+    dir = await setupTempDataDir();
+
+    const { app, routes } = makeMockApp();
+
+    registerCrudRoutes(app);
+
+    create = findRoute(routes, "post", "/config/channels");
+    put = findRoute(routes, "put", "/config/channels/:key");
+
+    const created = makeReqRes({ body: makeFormBody({ key: "lovenature", name: "Love Nature", url: "https://lgchannels.com/?chId=abc" }) });
+
+    await create(created.req, created.res, () => undefined);
+    assert.equal(answerOf(created)["success"], true, "the channel is created");
+  });
+
+  afterEach(async () => {
+
+    await rm(dir, { force: true, recursive: true });
+  });
+
+  // A save of the channel's own row beside the rows the test names.
+  const saveBody = (rows: Record<string, unknown>[]): Record<string, unknown> => {
+
+    const { channelSelector, profile, url, ...identity } = makeFormBody({ name: "Love Nature", url: "https://lgchannels.com/?chId=abc" });
+
+    return { ...identity, sources: [ { channelSelector, key: "lovenature", profile, url }, ...rows ] };
+  };
+
+  test("a source added to a channel the user added goes in under a key of its own with its method, which a later save changes", async () => {
+
+    const added = makeReqRes({ body: saveBody([{ capture: "true", channelSelector: "", key: "+custom", profile: "", url: "https://pluto.tv/us/live-tv/abc" }]),
+      params: { key: "lovenature" } });
+
+    await put(added.req, added.res, () => undefined);
+    assert.equal(answerOf(added)["success"], true, "the add succeeds; errors: " + JSON.stringify(answerOf(added)["errors"] ?? answerOf(added)["error"]));
+
+    const afterAdd = await readChannelsFile(dir);
+
+    assert.deepEqual(afterAdd["lovenature-pluto"], { canonicalKey: "lovenature", capture: true, url: "https://pluto.tv/us/live-tv/abc" });
+    assert.equal(afterAdd["lovenature"]?.["url"], "https://lgchannels.com/?chId=abc", "the channel's own source stands");
+
+    const pluto = { channelSelector: "", key: "lovenature-pluto", profile: "", url: "https://pluto.tv/us/live-tv/abc" };
+    const changed = makeReqRes({ body: saveBody([{ ...pluto, capture: "false" }]), params: { key: "lovenature" } });
+
+    await put(changed.req, changed.res, () => undefined);
+    assert.equal(answerOf(changed)["success"], true, "the change succeeds");
+    assert.equal((await readChannelsFile(dir))["lovenature-pluto"]?.["capture"], false, "the source now uses the site's stream");
+
+    const followed = makeReqRes({ body: saveBody([{ ...pluto, capture: "" }]), params: { key: "lovenature" } });
+
+    await put(followed.req, followed.res, () => undefined);
+    assert.equal("capture" in ((await readChannelsFile(dir))["lovenature-pluto"] ?? {}), false, "following the channel clears the method");
+  });
+
+  test("a second source on the same site takes the next number, and one repeating a source's URL is refused", async () => {
+
+    // Each add is a save of its own, the second reading the first's write, so they run in turn.
+    for(const url of [ "https://pluto.tv/us/live-tv/abc", "https://pluto.tv/us/live-tv/def" ]) {
+
+      const added = makeReqRes({ body: saveBody([{ channelSelector: "", key: "+custom", profile: "", url }]), params: { key: "lovenature" } });
+
+      // eslint-disable-next-line no-await-in-loop
+      await put(added.req, added.res, () => undefined);
+      assert.equal(answerOf(added)["success"], true, "the add of " + url + " succeeds");
+    }
+
+    const stored = await readChannelsFile(dir);
+
+    assert.equal(stored["lovenature-pluto"]?.["url"], "https://pluto.tv/us/live-tv/abc");
+    assert.equal(stored["lovenature-pluto-2"]?.["url"], "https://pluto.tv/us/live-tv/def");
+
+    const repeated = makeReqRes({ body: saveBody([{ channelSelector: "", key: "+custom", profile: "", url: "https://lgchannels.com/?chId=abc" }]),
+      params: { key: "lovenature" } });
+
+    await put(repeated.req, repeated.res, () => undefined);
+    assert.notEqual(answerOf(repeated)["success"], true, "a repeated URL is refused");
+  });
+
+  test("a capture field naming no method is refused", async () => {
+
+    const refused = makeReqRes({ body: saveBody([{ capture: "sometimes", channelSelector: "", key: "+custom", profile: "", url: "https://pluto.tv/us/live-tv/abc" }]),
+      params: { key: "lovenature" } });
+
+    await put(refused.req, refused.res, () => undefined);
+    assert.notEqual(answerOf(refused)["success"], true);
+    assert.equal("lovenature-pluto" in (await readChannelsFile(dir)), false);
+  });
+});
+
 describe("PATCH /config/channels/:key", () => {
 
   let dir: string;

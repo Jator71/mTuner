@@ -450,8 +450,9 @@ function readEditorBody(form: HTMLFormElement): Record<string, unknown> {
 
   const listed = order.filter((sourceKey) => formData.has(sourceFieldName({ field: "url", sourceKey })));
 
-  data["sources"] = listed.map((sourceKey) => ({ channelSelector: sourceField("channelSelector", sourceKey), key: sourceKey, profile: sourceField("profile",
-    sourceKey), url: sourceField("url", sourceKey) }));
+  // mTuner: a row offering a stream method posts it, and one offering none posts no capture field, which keeps what the source stores.
+  data["sources"] = listed.map((sourceKey) => ({ ...(formData.has(sourceFieldName({ field: "capture", sourceKey })) ? { capture: sourceField("capture", sourceKey) } :
+    {}), channelSelector: sourceField("channelSelector", sourceKey), key: sourceKey, profile: sourceField("profile", sourceKey), url: sourceField("url", sourceKey) }));
 
   if(order.join() !== opened.getAll("order").join()) {
 

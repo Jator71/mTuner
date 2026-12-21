@@ -86,6 +86,11 @@ export interface ChannelIdentity {
  */
 export interface ChannelServiceBinding {
 
+  // mTuner: how this source streams, set on a source the user added to a channel. True always captures the page, false uses the site's own stream where mTuner
+  // can (native HLS, or LG Channels passthrough when that mode is on), and absent follows the channel's Force capture. A channel's sources can so stream by
+  // different methods, an LG Channels source passed through beside a Pluto TV source captured. Only stored when set (sparse storage).
+  capture?: boolean;
+
   // Service-specific channel identifier for multi-channel players. For sites where the base URL is shared but different channels require clicking different
   // UI elements (e.g., Hulu, Sling, YouTube TV, Fox.com guide grid).
   channelSelector?: string;
@@ -218,7 +223,9 @@ export const CHANNEL_IDENTITY_KEYS = [
  * inheritance), the user-edit form's binding-override allowlist, and any code that needs to distinguish "how to reach the channel" from "what the channel is."
  * Adding a field to ChannelServiceBinding without listing it here is a compile error via the exhaustiveness check below.
  */
-export const CHANNEL_BINDING_KEYS = [ "channelSelector", "dismissSelector", "profile", "scrollSelector", "scrollTarget", "scrollToBottom", "service", "url" ] as const;
+export const CHANNEL_BINDING_KEYS = [
+  "capture", "channelSelector", "dismissSelector", "profile", "scrollSelector", "scrollTarget", "scrollToBottom", "service", "url"
+] as const;
 
 /* Compile-time partition completeness check. Every key on CanonicalChannel and VariantChannel must be classified as identity, binding, or the explicit
  * "neither" set ("canonicalKey"). If a new field is added without classifying it, the _ChannelKeyExhaustiveness type will not collapse to `never` and the
@@ -257,8 +264,16 @@ export const DELTA_ELIGIBLE_IDENTITY_KEYS = [
  * The `satisfies` constraint guarantees every entry is in CHANNEL_BINDING_KEYS.
  */
 export const DELTA_ELIGIBLE_BINDING_KEYS = [
-  "channelSelector", "profile", "url"
+  "capture", "channelSelector", "profile", "url"
 ] as const satisfies readonly typeof CHANNEL_BINDING_KEYS[number][];
+
+/**
+ * mTuner: the binding fields that say what a source tunes, the comparable value tuningOf builds and the health file keys its records by. A source's capture method
+ * changes how it streams, not what it tunes, so it stays out, and the health file's records keep the shape they were written in.
+ */
+export const TUNING_BINDING_KEYS = [
+  "channelSelector", "profile", "url"
+] as const satisfies readonly typeof DELTA_ELIGIBLE_BINDING_KEYS[number][];
 
 /**
  * The universe of fields that may legitimately appear in a stored override (ChannelDelta) or be customized by the user. Used to type the customization accessor's Map
@@ -385,6 +400,9 @@ export interface ChannelListingEntry {
  * _deltaCompleteness compile-time check (above) enforces that this interface and the two partition arrays stay in agreement.
  */
 export interface ChannelDelta {
+
+  // mTuner: override for a source's capture method, or null to clear it so the source follows the channel's Force capture.
+  capture?: Nullable<boolean>;
 
   // Override for channel number, or null to clear the predefined value.
   channelNumber?: Nullable<number>;

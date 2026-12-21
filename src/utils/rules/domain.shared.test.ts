@@ -6,7 +6,7 @@
  */
 
 import { describe, test } from "node:test";
-import { domainOfHostname, extractDomain } from "./domain.shared.ts";
+import { domainOfHostname, extractDomain, siteNameOfDomain, siteNameOfUrl } from "./domain.shared.ts";
 import assert from "node:assert/strict";
 
 describe("extractDomain", () => {
@@ -156,5 +156,24 @@ describe("the dotted-quad test", () => {
 
       assert.equal(extractDomain(address), domain, address + " answers " + domain);
     }
+  });
+});
+
+describe("mTuner: siteNameOfDomain and siteNameOfUrl", () => {
+
+  test("name a site by its domain without the top-level domain, capitalized", () => {
+
+    assert.equal(siteNameOfDomain("pluto.tv"), "Pluto");
+    assert.equal(siteNameOfDomain("plex.tv"), "Plex");
+    assert.equal(siteNameOfDomain("localhost"), "Localhost");
+    assert.equal(siteNameOfUrl("https://play.xumo.com/live-guide/abc"), "Xumo");
+    assert.equal(siteNameOfUrl("https://watch.plex.tv/live-tv/channel/abc"), "Plex");
+  });
+
+  test("leave an address and an unparseable URL as they stand", () => {
+
+    assert.equal(siteNameOfDomain("10.0.1.50"), "10.0.1.50");
+    assert.equal(siteNameOfUrl("http://10.0.1.50:8080/feed"), "10.0.1.50");
+    assert.equal(siteNameOfUrl("not a url"), "not a url");
   });
 });

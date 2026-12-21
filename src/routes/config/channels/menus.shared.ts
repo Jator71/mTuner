@@ -139,6 +139,15 @@ export const BROWSE_DIALOG_IDS = {
 } as const;
 
 /**
+ * mTuner: the name filter above the channel table: its field and the count beside it of the rows it leaves.
+ */
+export const CHANNEL_FILTER_IDS = {
+
+  count: "channel-filter-count",
+  input: "channel-filter"
+} as const;
+
+/**
  * The tag filter menu's toggle: its id, and the words it shows, which name what a press does. It shows Show None while every tag's box is checked, as the server
  * renders every box, and Show All while any is unchecked.
  */

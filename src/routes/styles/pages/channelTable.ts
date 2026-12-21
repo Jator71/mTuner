@@ -53,8 +53,8 @@ const TABLE_CAP = TABLE_SECTION + " > .channel-table-cap";
  */
 const BLOCKS_BESIDE_TABLE: readonly { readonly blocks: readonly string[]; readonly inset: boolean; readonly measure?: string }[] = [
 
-  { blocks: [ TAB_PANEL + " > .tab-title", TAB_PANEL + " > .channel-summary", TAB_PANEL + " > .channels-subtab-row", TABLE_SECTION + " > .services-link-row" ],
-    inset: true },
+  { blocks: [ TAB_PANEL + " > .tab-title", TAB_PANEL + " > .channel-summary", TAB_PANEL + " > .channels-subtab-row", TABLE_SECTION + " > .services-link-row",
+    TABLE_SECTION + " > .channel-filter-row" ], inset: true },
   { blocks: [TABLE_SECTION + " > .settings-panel-description"], inset: true, measure: LEDE_WIDTH },
   { blocks: [ TABLE_SECTION + " > .error", TAB_PANEL + " > .page-footer" ], inset: false },
   { blocks: [TABLE_SECTION + " > .channel-form"], inset: false, measure: "calc(" + ADD_FORM_MEASURE + " + 2 * " + ADD_FORM_SIDE_PADDING + ")" },
@@ -145,6 +145,9 @@ export function generateChannelTableStyles(): string {
     offChannels(".channels-subtab-row .channel-toolbar") + " { display: none; }",
 
     // The Services link above the table: the link and its note on one line that wraps the note beneath it, in the secondary text at the control step.
+    ".channel-filter-row { display: flex; align-items: center; gap: 12px; margin: 0 " + PANEL_BLOCK_INSET + " 14px; }",
+    ".channel-filter-input { flex: 0 1 320px; min-width: 0; }",
+    ".channel-filter-count { color: var(--text-muted); font-size: 13px; }",
     ".services-link-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0 " + PANEL_BLOCK_INSET + " 14px; }",
     ".services-link-note { color: var(--text-secondary); font-size: var(--type-control); }",
 
@@ -246,6 +249,7 @@ export function generateChannelTableStyles(): string {
     ".channel-table tr.channel-sources-off.channel-disabled > td:not(.col-actions) { opacity: 0.45; }",
     ".channel-table." + SHOW_DISABLED.hidingClass + " tr.channel-disabled, .channel-table." + SHOW_DISABLED.hidingClass + " tr.channel-unavailable, " +
       ".channel-table tr.tag-filtered { display: none; }",
+    ".channel-table tr.text-filtered { display: none; }",
 
     // An optional column the person turned off in Table options is not drawn, its header and its cells alike.
     OPTIONAL_COLUMNS.map((col) => ".channel-table.hide-" + col.cssClass + " ." + col.cssClass).join(", ") + " { display: none; }",

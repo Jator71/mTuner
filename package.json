@@ -1,7 +1,7 @@
 {
   "name": "mtuner",
   "displayName": "mTuner",
-  "version": "0.3.9",
+  "version": "0.3.11",
   "description": "Browser-based live TV capture server for Channels DVR, Plex, and IPTV clients (HLS and MPEG-TS). A fork of PrismCast.",
   "author": {
     "name": "HJD",

@@ -8,6 +8,7 @@ import { LOG, formatError, resolveNetworkFFmpegPath, spawnFFmpegWithArgs } from 
 import type { Request, Response } from "express";
 import type { Nullable } from "../../types/index.ts";
 import type { TuneSources } from "./hls.ts";
+import { isCaptureForced } from "../../config/channels/channelIdentity.ts";
 import { lgChannelIdForChannel } from "../../providers/lgchannels/address.ts";
 import { pumpHls } from "./hlsPump.ts";
 import { systemClock } from "homebridge-plugin-utils";
@@ -22,7 +23,8 @@ import { systemClock } from "homebridge-plugin-utils";
  */
 
 /**
- * Answers the LG channel id a tune would pass through: the first source's, when that source is on LG Channels and not locked to capture.
+ * Answers the LG channel id a tune would pass through: the first source's, when that source is on LG Channels and not locked to capture, by its own capture
+ * method or, with none, the channel's Force capture.
  * @param sources - The sources the tune walks.
  * @returns The channel id, or null when the tune is not a passthrough.
  */
@@ -30,7 +32,7 @@ export function lgPassthroughChannelId(sources: TuneSources): Nullable<string> {
 
   const [{ channel }] = sources;
 
-  return (channel.forceCapture === true) ? null : lgChannelIdForChannel(channel);
+  return isCaptureForced(channel) ? null : lgChannelIdForChannel(channel);
 }
 
 /**

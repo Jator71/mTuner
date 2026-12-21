@@ -49,3 +49,34 @@ export function domainOfHostname(hostname: string): string {
 
   return hostname;
 }
+
+/**
+ * mTuner: names a site after its concise domain for display, where no service name is configured: the domain's first portion with its top-level domain dropped
+ * and its first letter capitalized, so "pluto.tv" reads "Pluto", "watch.plex.tv" reads "Plex" and "play.xumo.com" reads "Xumo". An IP-literal host and a
+ * single-portion host such as "localhost" have no top-level domain to drop, so an address stands as it is and a single portion is only capitalized.
+ * @param domain - The concise domain, as extractDomain or domainOfHostname reads it.
+ * @returns The site's display name.
+ */
+export function siteNameOfDomain(domain: string): string {
+
+  if(IPV4_ADDRESS.test(domain) || domain.startsWith("[")) {
+
+    return domain;
+  }
+
+  const [first = ""] = domain.split(".");
+
+  return (first === "") ? domain : (first.charAt(0).toUpperCase() + first.slice(1));
+}
+
+/**
+ * mTuner: names the site an address is on for display, as siteNameOfDomain names its concise domain. An address that does not parse stands as it is.
+ * @param url - The address.
+ * @returns The site's display name.
+ */
+export function siteNameOfUrl(url: string): string {
+
+  const parsed = URL.parse(url);
+
+  return parsed ? siteNameOfDomain(domainOfHostname(parsed.hostname)) : url;
+}
