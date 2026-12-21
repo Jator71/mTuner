@@ -116,9 +116,9 @@ export function expandedSourceRows(form: Element): string[] {
 }
 
 /**
- * Places the row the server composed for a custom source at the top of the tab, its Settings open and its address focused, and takes Add Custom Source out of reach,
- * since a channel holds one.
- * @param button - Add Custom Source.
+ * Places the row the server composed for a new source at the top of the tab, its Settings open and its address focused, and takes Add Source out of reach until
+ * the save, which adds one source at a time.
+ * @param button - Add Source.
  */
 function addCustomSource(button: HTMLElement): void {
 
@@ -166,8 +166,7 @@ function removeSourceRow(button: HTMLElement): void {
     return;
   }
 
-  // A row with nothing to remove is a custom source not yet saved, which only Add Custom Source places, so the button stands on its form. A form holding a saved
-  // custom source renders none, since a channel holds one.
+  // A row with nothing to remove is a new source not yet saved, which only Add Source places, so the button stands on its form.
   const add = elementIn(form, ".source-add-custom", HTMLElement);
 
   row.remove();

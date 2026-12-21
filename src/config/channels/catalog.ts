@@ -3047,8 +3047,9 @@ function applyServiceBinding(entry: CanonicalChannel | VariantChannel, variant: 
 
   for(const field of CHANNEL_BINDING_KEYS) {
 
-    // url is handled directly by the caller (required field, set during entry construction).
-    if(field === "url") {
+    // url is handled directly by the caller (required field, set during entry construction), and a catalog service sets no capture method, which only a source
+    // the user added carries.
+    if((field === "url") || (field === "capture")) {
 
       continue;
     }

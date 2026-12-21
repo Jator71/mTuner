@@ -3,8 +3,8 @@
  * probe.ts: HLS manifest probe and media-feed normalizer.
  */
 
-import type { DELTA_ELIGIBLE_BINDING_KEYS, MediaContainer, Nullable, ResolvedChannel } from "../types/index.ts";
 import { LOG, chromeFetch, resolveUrl, startTimer, stringifySorted, timeoutSignal } from "../utils/index.ts";
+import type { MediaContainer, Nullable, ResolvedChannel, TUNING_BINDING_KEYS } from "../types/index.ts";
 import type { Clock } from "homebridge-plugin-utils";
 import { inferMediaCodec } from "./codecInference.ts";
 import { systemClock } from "homebridge-plugin-utils";
@@ -329,14 +329,14 @@ export interface ProbeCacheIdentity {
 }
 
 /**
- * The binding projection a probe-cache stamp is derived from: one member per field of DELTA_ELIGIBLE_BINDING_KEYS (types/channels.ts), which is the system's
+ * The binding projection a probe-cache stamp is derived from: one member per field of TUNING_BINDING_KEYS (types/channels.ts), which is the system's
  * single source of truth for which fields determine the stream a tune reaches.
  *
  * The mapping deliberately drops the optionality those fields carry on ResolvedChannel, so every member must be named at the construction site even when its
  * value is undefined. That is what makes the tie to the partition a real one: adding a field to the array turns the construction site into a compile error,
  * where a projection that merely picked the fields would inherit their optionality and let the new field escape the stamp in silence.
  */
-export type ProbeCacheBinding = { [Field in typeof DELTA_ELIGIBLE_BINDING_KEYS[number]]: ResolvedChannel[Field] };
+export type ProbeCacheBinding = { [Field in typeof TUNING_BINDING_KEYS[number]]: ResolvedChannel[Field] };
 
 /**
  * Builds the validity stamp for a probe-cache entry from the binding a tune resolves under. Serialization runs through stringifySorted, the house canonical
@@ -355,7 +355,7 @@ export function buildProbeCacheStamp(binding: ProbeCacheBinding): string {
 }
 
 // Cache of encryption types keyed by channel key. Each entry is bound by its stamp to the user-editable binding it was derived from - the
-// DELTA_ELIGIBLE_BINDING_KEYS projection in types/channels.ts - so a reconfigured channel never reads a prior binding's classification. Entries hold only the
+// TUNING_BINDING_KEYS projection in types/channels.ts - so a reconfigured channel never reads a prior binding's classification. Entries hold only the
 // stable classification (clear/aes128/drm) plus the writing probe's monotonic clock reading, which the TTL is measured from: variant URLs and key URLs contain
 // session-bound auth tokens that expire between tunes, so they must never be cached. The DRM skip optimization in setup.ts uses this cache to avoid installing the
 // CDP interceptor for channels known to use DRM.

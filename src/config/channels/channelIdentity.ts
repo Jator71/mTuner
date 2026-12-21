@@ -3,7 +3,7 @@
  * channelIdentity.ts: Identity and binding projections for channel definitions.
  */
 
-import { CHANNEL_BINDING_KEYS, CHANNEL_IDENTITY_KEYS, DELTA_ELIGIBLE_BINDING_KEYS } from "../../types/index.ts";
+import { CHANNEL_BINDING_KEYS, CHANNEL_IDENTITY_KEYS, TUNING_BINDING_KEYS } from "../../types/index.ts";
 import type { ChannelDelta, ChannelIdentity, ResolvedChannel } from "../../types/index.ts";
 
 /* A channel definition splits into two halves: identity, which describes the channel itself (name, station ID, channel number, tags), and binding, which
@@ -100,5 +100,15 @@ export function pickBindingFields(delta: ChannelDelta): ChannelDelta {
  */
 export function tuningOf(channel: Pick<ResolvedChannel, "channelSelector" | "profile" | "url">): string {
 
-  return JSON.stringify(DELTA_ELIGIBLE_BINDING_KEYS.map((field) => channel[field] ?? null));
+  return JSON.stringify(TUNING_BINDING_KEYS.map((field) => channel[field] ?? null));
+}
+
+/**
+ * mTuner: reports whether a source streams by capturing its page: its own capture method when it sets one, else the channel's Force capture.
+ * @param channel - The source's resolved entry.
+ * @returns True when the source always captures.
+ */
+export function isCaptureForced(channel: Pick<ResolvedChannel, "capture" | "forceCapture">): boolean {
+
+  return (channel.capture ?? channel.forceCapture) === true;
 }

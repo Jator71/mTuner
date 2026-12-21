@@ -11,9 +11,9 @@ import type { Nullable, SignInSubject } from "../../../types/index.ts";
 import { TimerRegistry, systemClock } from "homebridge-plugin-utils";
 import type { ChromeVersionRecord } from "./health.shared.ts";
 import type { Clock } from "homebridge-plugin-utils";
-import { DELTA_ELIGIBLE_BINDING_KEYS } from "../../../types/index.ts";
 import { EventEmitter } from "node:events";
 import type { Migration } from "../../persistence.ts";
+import { TUNING_BINDING_KEYS } from "../../../types/index.ts";
 import { createFileStore } from "../../persistence.ts";
 import { getHealthFilePath } from "../../paths.ts";
 import { getSignInForDomain } from "../../../providers/registry.ts";
@@ -376,11 +376,11 @@ const healthMigrations: Record<number, Migration<HealthState>> = {
 
     apply: (data: HealthState): void => {
 
-      /* A binding is tuningOf's JSON array of the binding fields in DELTA_ELIGIBLE_BINDING_KEYS order, so the profile is found at that field's place in an array of
+      /* A binding is tuningOf's JSON array of the binding fields in TUNING_BINDING_KEYS order, so the profile is found at that field's place in an array of
        * that length, and the array is written back with JSON.stringify, which composes the bytes tuningOf composes. The values are read as unknown, because the load
        * adopts each entry after the steps run, and a binding that does not parse as that array stays as it is.
        */
-      const profileIndex = DELTA_ELIGIBLE_BINDING_KEYS.indexOf("profile");
+      const profileIndex = TUNING_BINDING_KEYS.indexOf("profile");
 
       for(const entry of Object.values(data.sources) as unknown[]) {
 
@@ -399,7 +399,7 @@ const healthMigrations: Record<number, Migration<HealthState>> = {
           // A binding that does not parse stays as it is, and the check below passes over it.
         }
 
-        if(!Array.isArray(fields) || (fields.length !== DELTA_ELIGIBLE_BINDING_KEYS.length)) {
+        if(!Array.isArray(fields) || (fields.length !== TUNING_BINDING_KEYS.length)) {
 
           continue;
         }

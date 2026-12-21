@@ -14,6 +14,7 @@ import { startCellEditing } from "./channels/inlineEdit.ts";
 import { startChangelog } from "./system/changelog.ts";
 import { startChannelActions } from "./channels/actions.ts";
 import { startChannelEditor } from "./channels/editor.ts";
+import { startChannelFilter } from "./channels/filter.ts";
 import { startChannelsSubtab } from "./channels/subtab.ts";
 import { startColumns } from "./channels/columns.ts";
 import { startConfigSubtab } from "./settings/subtab.ts";
@@ -100,6 +101,7 @@ const startUps: readonly StartUp[] = [
   startRowLocator,
   startChannelActions,
   startColumns,
+  startChannelFilter,
   startAddForm,
   startSuggestions,
   startGuide,

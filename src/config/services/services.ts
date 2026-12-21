@@ -9,7 +9,7 @@ import { CHANNEL_WEBSITE_TAG, compareServiceNames, orderWalk } from "./services.
 import { CONFIG, writeProcessFields } from "../settings/configuration.ts";
 import type { ChangeRejection, ConfigChange } from "../settings/reactivity.ts";
 import { DOMAIN_CONFIG, getSignIn, getSignInSubject, getSignInSubjectForDomain } from "../../providers/registry.ts";
-import { LOG, domainOfHostname, extractDomain, ownEntry, tellObserver } from "../../utils/index.ts";
+import { LOG, domainOfHostname, extractDomain, ownEntry, siteNameOfUrl, tellObserver } from "../../utils/index.ts";
 import { PREDEFINED_CHANNELS, hasSiteEntry } from "../channels/catalog.ts";
 import { anySignInNeedsLogin, getSignInState } from "./health/signInHealth.ts";
 import { getDomainConfig, resolveSiteIcon } from "../profiles/profiles.ts";
@@ -378,7 +378,7 @@ export function getAllServiceTags(): { displayName: string; domain?: string; ico
 
     if(config.serviceTag && config.service && !tagMeta.has(config.serviceTag)) {
 
-      tagMeta.set(config.serviceTag, { displayName: config.service, domain, iconUrl: config.iconUrl });
+      tagMeta.set(config.serviceTag, { displayName: displayServiceName(config.service), domain, iconUrl: config.iconUrl });
     }
   }
 
@@ -890,15 +890,25 @@ export function wouldBeCustomSource(canonicalKey: string, binding: Pick<Channel,
 
 /**
  * mTuner: labels a custom source on a catalog channel. A URL on a service mTuner knows is named after that service, "LG Channels", so the source reads as the
- * service it tunes, and the "Your URL" badge marks it as one the user added; any other URL names its domain, "Custom (example.com)".
+ * service it tunes, and the "Your URL" badge marks it as one the user added; any other URL is named after its site, "Pluto" for pluto.tv, as
+ * getServiceDisplayName names it.
  * @param url - The custom source's URL.
  * @returns The label.
  */
 export function customSourceLabel(url: string): string {
 
-  const builtin = readBuiltinDomainField(url, "service");
+  return readBuiltinDomainField(url, "service") ?? getServiceDisplayName(url);
+}
 
-  return builtin ?? ("Custom (" + extractDomain(url) + ")");
+/**
+ * mTuner: capitalizes a service name written all in lowercase, "plex" reading "Plex", so a name a user typed for a domain mapping reads as the names mTuner
+ * ships do. A name holding any capital keeps the casing it was given, so "iHeart" or "LG Channels" stand as written.
+ * @param name - The service name.
+ * @returns The name as displayed.
+ */
+function displayServiceName(name: string): string {
+
+  return (name === name.toLowerCase()) ? (name.charAt(0).toUpperCase() + name.slice(1)) : name;
 }
 
 /**
@@ -1355,7 +1365,7 @@ function readBuiltinDomainField<K extends keyof BuiltinDomainConfig>(url: string
  * getDomainConfig() which includes user domain mappings. This ordering prevents user domain overrides from corrupting display labels for predefined channel
  * variants - a user mapping a builtin domain to a custom profile should not rename every channel source on that domain.
  * @param url - The URL to resolve a service display name for.
- * @returns The service display name, or the concise domain if no service name is configured.
+ * @returns The service display name, or the site's name (the concise domain without its top-level domain, capitalized) if no service name is configured.
  */
 export function getServiceDisplayName(url: string): string {
 
@@ -1370,7 +1380,8 @@ export function getServiceDisplayName(url: string): string {
   // For domains not in DOMAIN_CONFIG, fall back to getDomainConfig() which includes user domain mappings.
   const config = getDomainConfig(url);
 
-  return config?.service ?? extractDomain(url);
+  // mTuner: a site with no service name reads by its name alone, "Pluto" rather than "pluto.tv".
+  return config?.service ? displayServiceName(config.service) : siteNameOfUrl(url);
 }
 
 /**
@@ -1453,7 +1464,7 @@ export function getChannelServiceLabel(channel: Pick<ResolvedChannel, "profile" 
 
     if(profileService?.service) {
 
-      return profileService.service;
+      return displayServiceName(profileService.service);
     }
   }
 

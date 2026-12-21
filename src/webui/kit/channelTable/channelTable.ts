@@ -6,7 +6,7 @@
 
 import { ACTIONS, ACTION_ATTRIBUTES } from "../../../routes/kit/clientActions.shared.ts";
 import type { BulkCount, ChannelTablePatch } from "../../../routes/config/channels/table.shared.ts";
-import { CHANNEL_EDITOR_IDS, TAG_FILTER_TOGGLE } from "../../../routes/config/channels/menus.shared.ts";
+import { CHANNEL_EDITOR_IDS, CHANNEL_FILTER_IDS, TAG_FILTER_TOGGLE } from "../../../routes/config/channels/menus.shared.ts";
 import { CHANNEL_NAME_CLASSES, CHANNEL_ROW_ID_PREFIX, SCOPE_COUNT_UNIT, bulkCountText, channelNameHtml, channelRowId, editFormId,
   userCountText } from "../../../routes/config/channels/table.shared.ts";
 import type { Nullable, SortDirection } from "../../../types/common.shared.ts";
@@ -115,6 +115,7 @@ export interface ChannelTable {
 
   applyPatch(patch: ChannelPatch | undefined): void;
   applyTagColumnFilter(): void;
+  applyTextFilter(): void;
   displayRow(key: string): Nullable<HTMLElement>;
   drawBulkToggle(box: HTMLInputElement): void;
   drawOwnOrders(): void;
@@ -229,6 +230,17 @@ export const PROFILE_REFERENCE_EXPANDED = "profile-reference-expanded";
 
 // A link that shows the profile reference panel, which names the panel.
 const PROFILE_REFERENCE_LINK = "[aria-controls=\"" + CHANNEL_EDITOR_IDS.profileReference + "\"]";
+
+// The class the name filter gives a row it hides.
+const TEXT_FILTERED_CLASS = "text-filtered";
+
+// The words in the name filter above the table, trimmed and lowercased, empty with no field or nothing typed.
+function readTextFilter(): string {
+
+  const field = document.getElementById(CHANNEL_FILTER_IDS.input);
+
+  return (field instanceof HTMLInputElement) ? field.value.trim().toLowerCase() : "";
+}
 
 // The table's channel rows, each a display row the server rendered.
 const CHANNEL_ROWS = "tr[id^=\"" + CHANNEL_ROW_ID_PREFIX + "\"]";
@@ -696,6 +708,31 @@ export const channelTable: ChannelTable = {
     }
   },
 
+  // mTuner: the name filter above the table, a view filter kept for the page's life alone. A row whose channel name does not hold the typed words, compared without
+  // case, takes the text-filtered class, which hides it beside the tag filter's own class, and the count beside the field says how many rows the filter leaves.
+  applyTextFilter(): void {
+
+    const words = readTextFilter();
+    const rows = Array.from(document.querySelectorAll<HTMLTableRowElement>(CHANNEL_ROWS));
+    let shown = 0;
+
+    for(const row of rows) {
+
+      const name = (row.cells[0]?.textContent ?? "").toLowerCase();
+      const hidden = (words !== "") && !name.includes(words);
+
+      row.classList.toggle(TEXT_FILTERED_CLASS, hidden);
+      shown += hidden ? 0 : 1;
+    }
+
+    const count = document.getElementById(CHANNEL_FILTER_IDS.count);
+
+    if(count) {
+
+      count.textContent = (words === "") ? "" : String(shown) + " of " + String(rows.length) + " channels";
+    }
+  },
+
   // A channel's display row, null while the table holds none for it, which every feature reads a row through. An update rebuilds a row as a new element, so each
   // read finds the row anew.
   displayRow(key: string): Nullable<HTMLElement> {
@@ -873,13 +910,18 @@ export const channelTable: ChannelTable = {
     }
   },
 
-  // Re-apply the tag column filter, the one filter the page holds, after the server renders a row. The server never renders its class, so a rebuilt row it hides
-  // would show, and while every tag checkbox is checked a rebuilt row is already right, so it does not run.
+  // Re-apply the tag column filter and the name filter after the server renders a row. The server never renders their classes, so a rebuilt row they hide would
+  // show, and while every tag checkbox is checked and the name filter is empty a rebuilt row is already right, so neither runs.
   refilter(): void {
 
     if(this.tagFilterState().unchecked.length > 0) {
 
       this.applyTagColumnFilter();
+    }
+
+    if(readTextFilter() !== "") {
+
+      this.applyTextFilter();
     }
   },
 

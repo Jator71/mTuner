@@ -130,7 +130,7 @@ describe("buildServiceGroups: user-override scenarios A and B", () => {
 
     /* Same setup as Scenario A but the user's override URL is on a foreign domain. Scenario B emits the custom canonical, the :predefined synthetic with the
      * original service's label, and then the real variants. The expected entries are known answers read from the site table: the custom label carries the
-     * concise domain extractDomain gives ("example.test" for "foreign.example.test"), a domain the table does not know tags "direct", nbc.com is "NBC.com" with
+     * site's name getServiceDisplayName gives ("Example" for "foreign.example.test"), a domain the table does not know tags "direct", nbc.com is "NBC.com" with
      * no service tag, and hulu.com is "Hulu" tagged "hulu".
      */
     const nbcPredefined = PREDEFINED_CHANNELS["nbc"];
@@ -153,7 +153,7 @@ describe("buildServiceGroups: user-override scenarios A and B", () => {
     assert.ok(group, "nbc group exists");
     assert.deepEqual(group.variants, [
 
-      { custom: true, key: "nbc", label: "Custom (example.test)", listTag: "direct", tag: "direct" },
+      { custom: true, key: "nbc", label: "Example", listTag: "direct", tag: "direct" },
       { custom: false, key: "nbc:predefined", label: "NBC.com", listTag: "direct", tag: "direct" },
       { custom: false, key: "nbc-hulu", label: "Hulu", listTag: "hulu", tag: "hulu" }
     ], "the custom canonical, then the path back to the original service, then the real variant");

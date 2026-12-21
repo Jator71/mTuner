@@ -363,7 +363,11 @@ ReadonlyMap<string, RowRanking> {
 function generateSourceSettings({ canonicalKey, isOriginal, isUserAdded, profiles, source }: { readonly canonicalKey: string; readonly isOriginal: boolean;
   readonly isUserAdded: boolean; readonly profiles: readonly ProfileInfo[]; readonly source: SourceRow; }): Markup {
 
-  const channel = getResolvedChannel(source.key);
+  const channel = (source.key === NEW_CUSTOM_SOURCE.key) ? undefined : getResolvedChannel(source.key);
+
+  // mTuner: a source the user added beside the channel's others, or one about to be added, takes a stream method of its own. The channel's own source follows the
+  // Force capture on Details.
+  const offersCapture = (source.key === NEW_CUSTOM_SOURCE.key) || (isUserAdded && !source.custom);
   const customizations = (isPredefinedChannel(source.key) && !source.custom) ? getChannelCustomizations(canonicalKey, source.key).customizations : undefined;
   const fieldOptions = (field: CustomizableField): { defaultValue: string | undefined; disabled: boolean; isCustomized: boolean } => ({
 
@@ -395,6 +399,17 @@ function generateSourceSettings({ canonicalKey, isOriginal, isUserAdded, profile
       ...fieldOptions("channelSelector"),
       fieldName: sourceFieldName({ field: "channelSelector", sourceKey: source.key })
     })),
+    ...(offersCapture ? formField([generateSelect("Stream Method", {
+
+      hint: "How this source streams. Capture records the page; Site stream uses the site's own stream where mTuner can, such as LG Channels passthrough.",
+      id: "edit-capture-" + source.key,
+      name: sourceFieldName({ field: "capture", sourceKey: source.key }),
+      options: [
+        { label: "Follow the channel's Force capture", selected: channel?.capture === undefined, value: "" },
+        { label: "Capture", selected: channel?.capture === true, value: "true" },
+        { label: "Site stream", selected: channel?.capture === false, value: "false" }
+      ]
+    })], true) : []),
     html("</div>"),
     ...(isUserAdded ? [html("<button type=\"button\" class=\"btn btn-quiet source-remove\" ", actionAttribute("click", ACTIONS.removeSourceRow),
       ">Remove Source</button>")] : [])
@@ -543,10 +558,6 @@ export function generateChannelEditor(key: string, profiles: readonly ProfileInf
   const { ranked, walk } = readTuneWalk(key);
   const hasList = getServiceOrder().length > 0;
 
-  // A channel holds one custom source, read from every source it lists rather than the rows, so a custom source on a service the list leaves out holds the place and the
-  // foot line names it. A channel the user added has no original for one to sit beside.
-  const canAddCustom = isPredefinedChannel(key) && !listChannelSources(key).some((source) => source.custom);
-
   // Each row's anchor with a list saved, the one case a walk holds more than its head for an anchor to place.
   const anchors = new Map<string, RowAnchor>(hasList ? rows.map((row) => [ row.key, { anchored: isSourceAnchored(key, row.key),
     service: isServiceAnchored(row.listTag) } ]) : []);
@@ -557,7 +568,7 @@ export function generateChannelEditor(key: string, profiles: readonly ProfileInf
    * that has never established, read beside the rows as one switched off, which names no move, so the page names a custom source just added where the walk would
    * try it once saved.
    */
-  const rankings = hasList ? readRowRankings({ anchors, ranked, rows: canAddCustom ? [ ...rows, { ...NEW_CUSTOM_SOURCE, off: true } ] : rows }) :
+  const rankings = hasList ? readRowRankings({ anchors, ranked, rows: [ ...rows, { ...NEW_CUSTOM_SOURCE, off: true } ] }) :
     new Map<string, RowRanking>();
 
   // The walk's names are the Sources cell's, so the summary and the Next Tune Tries line name each source as the table row does, and the record is the source the
@@ -674,16 +685,16 @@ export function generateChannelEditor(key: string, profiles: readonly ProfileInf
       ...rows.map((source, index) => generateSourceRow({ anchor: anchors.get(source.key), canonicalKey: key, channelName: name,
         defaultRank: defaultRanks.get(source.key) ?? index, hasList, profiles, rank: index + 1, ranking: rankings.get(source.key), serviceMeta, source })),
       html("</ol>"),
-      ...(canAddCustom ? [
-        html("<button type=\"button\" class=\"btn btn-secondary source-add-custom\" ", actionAttribute("click", ACTIONS.addCustomSource), ">Add Custom Source</button>"),
+      // mTuner: any channel can take another source. A catalog channel's first goes in as its custom source beside the original, and every one past that, and any
+      // on a channel the user added, goes in as a source of its own beside the others.
+      html("<button type=\"button\" class=\"btn btn-secondary source-add-custom\" ", actionAttribute("click", ACTIONS.addCustomSource), ">Add Source</button>"),
 
-        // The server composes the row a press adds, so the page holds no row markup of its own, and a template's content stays out of the form's serialization until
-        // placed. A custom source not yet saved has no service to follow, so its toggle reads released.
-        html("<template class=\"source-custom-template\">"),
-        generateSourceRow({ anchor: hasList ? { anchored: false, service: false } : undefined, canonicalKey: key, channelName: name, defaultRank: -1, hasList, profiles,
-          rank: 1, ranking: rankings.get(NEW_CUSTOM_SOURCE.key), serviceMeta, source: { ...NEW_CUSTOM_SOURCE, off: false } }),
-        html("</template>")
-      ] : []),
+      // The server composes the row a press adds, so the page holds no row markup of its own, and a template's content stays out of the form's serialization until
+      // placed. A custom source not yet saved has no service to follow, so its toggle reads released.
+      html("<template class=\"source-custom-template\">"),
+      generateSourceRow({ anchor: hasList ? { anchored: false, service: false } : undefined, canonicalKey: key, channelName: name, defaultRank: -1, hasList, profiles,
+        rank: 1, ranking: rankings.get(NEW_CUSTOM_SOURCE.key), serviceMeta, source: { ...NEW_CUSTOM_SOURCE, off: false } }),
+      html("</template>"),
       html("<div class=\"source-next-tune\"><span class=\"source-next-tune-title\">Next Tune Tries</span> <span class=\"source-next-tune-walk\">",
         escapeHtml(words.nextTune), "</span></div>"),
       ...((footLine === "") ? [] : [html("<p class=\"source-foot-line\">", escapeHtml(footLine), "</p>")])

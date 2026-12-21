@@ -24,6 +24,7 @@ import type { VideoBitrateMode } from "../../capture/index.ts";
 import { adjudicateChannelSelection } from "./channelPlayback.ts";
 import { getCachedEncryption } from "../../native/probe.ts";
 import { isCaptureFailure } from "./captureProbe.ts";
+import { isCaptureForced } from "../../config/channels/channelIdentity.ts";
 import { isHeldChannel } from "../../config/channels/predefinedChannels.ts";
 import { isKnownProfile } from "../../config/profiles/userProfiles.ts";
 import { isLgChannelsUrl } from "../../providers/lgchannels/address.ts";
@@ -508,7 +509,8 @@ export async function setupStream(options: StreamSetupOptions, onSourceFailed: M
        * monotonic reading, the timeline the probe ages and stamps its entries on.
        */
       // mTuner: LG Channels is always captured until its streams have been checked through ad breaks, so its channels need no Force capture of their own.
-      const skipInterception = (channel?.forceCapture === true) || isLgChannelsUrl(url) || (getCachedEncryption(probeIdentity, deps.clock.monotonic()) === "drm");
+      const skipInterception = ((channel !== undefined) && isCaptureForced(channel)) || isLgChannelsUrl(url) ||
+        (getCachedEncryption(probeIdentity, deps.clock.monotonic()) === "drm");
 
       // Build the persistResolution closure for the tuned source. When the resolution layer in selectChannel() converts a category selector to a concrete call sign,
       // this closure writes the result to the user's channel store on that source - the same shape produced when a user manually edits the selector via the web UI.

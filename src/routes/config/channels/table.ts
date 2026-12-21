@@ -5,8 +5,8 @@
 
 import { renderSourcePill } from "../../kit/sourcePill.shared.ts";
 import { ACTIONS, ACTION_ATTRIBUTES, PREVENT_DEFAULT_ATTRIBUTES, actionAttribute } from "../../kit/clientActions.shared.ts";
-import { BROWSE_DIALOG_IDS, CHANNEL_ACT_ATTRIBUTE, CHANNEL_EDITOR_IDS, CHANNEL_MENU_IDS, PREDEFINED_SCOPES, QUICK_ACTION_IDS, SETUP_COMPLETED_FLAG, SETUP_DIALOG_IDS,
-  SHOW_DISABLED, TAG_FILTER_TOGGLE, TAG_MANAGER_IDS } from "./menus.shared.ts";
+import { BROWSE_DIALOG_IDS, CHANNEL_ACT_ATTRIBUTE, CHANNEL_EDITOR_IDS, CHANNEL_FILTER_IDS, CHANNEL_MENU_IDS, PREDEFINED_SCOPES, QUICK_ACTION_IDS,
+  SETUP_COMPLETED_FLAG, SETUP_DIALOG_IDS, SHOW_DISABLED, TAG_FILTER_TOGGLE, TAG_MANAGER_IDS } from "./menus.shared.ts";
 import { BROWSE_GUIDE_URLS_DATA, BROWSE_SERVICES_DATA, CHANNEL_NAME_CLASSES, CHANNEL_SELECTOR_DATA, SCOPE_COUNT_UNIT, SETUP_SERVICES_DATA, bulkCountText,
   channelNameHtml, channelRowId, userCountText } from "./table.shared.ts";
 import type { BrowseGuideUrls, BrowseService, ChannelSelectorData, ChannelTableCounts, ChannelTablePatch, SelectorSuggestion, SetupService } from "./table.shared.ts";
@@ -1875,6 +1875,11 @@ export function generateChannelsPanel(): Markup {
 
   // The Services link, in the place a list save's answer puts a new one.
   lines.push(html("<div class=\"services-link-row\" id=\"services-link-row\">", generateServicesLink(), "</div>"));
+
+  // mTuner: the name filter, a field whose words hide each row whose channel name does not hold them, and the count of the rows it leaves.
+  lines.push(html("<div class=\"channel-filter-row\"><input type=\"search\" id=\"", CHANNEL_FILTER_IDS.input, "\" class=\"form-input channel-filter-input\" ",
+    "placeholder=\"Filter channels (e.g. ESPN)\" aria-label=\"Filter channels by name\" autocomplete=\"off\" spellcheck=\"false\">",
+    "<span class=\"channel-filter-count\" id=\"", CHANNEL_FILTER_IDS.count, "\" aria-live=\"polite\"></span></div>"));
 
   /* The channel table in its card, which clips the table to its corners and scrolls nothing, so a table wider than the window widens the page, which pans it,
    * and its heading cells stick under the bar as the page scrolls. Its menus are popovers, which the top layer draws outside the card's clipping. The cap

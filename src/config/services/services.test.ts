@@ -78,9 +78,14 @@ describe("getServiceDisplayName", () => {
     assert.equal(getServiceDisplayName("https://www.hulu.com/live"), "Hulu");
   });
 
-  test("returns the concise domain for an unknown URL", () => {
+  test("returns the site's name for an unknown URL", () => {
 
-    assert.equal(getServiceDisplayName("https://example.example/"), "example.example");
+    // mTuner: the concise domain without its top-level domain, capitalized, so "pluto.tv" reads "Pluto".
+    assert.equal(getServiceDisplayName("https://example.example/"), "Example");
+    assert.equal(getServiceDisplayName("https://pluto.tv/us/live-tv/abc"), "Pluto");
+    assert.equal(getServiceDisplayName("https://watch.plex.tv/live-tv/channel/abc"), "Plex");
+    assert.equal(getServiceDisplayName("https://play.xumo.com/live-guide/abc"), "Xumo");
+    assert.equal(getServiceDisplayName("http://10.0.1.50:8080/feed"), "10.0.1.50");
   });
 
   test("returns the input verbatim for an unparseable URL (extractDomain fallback)", () => {
@@ -827,12 +832,12 @@ describe("getServiceDisplayName: extended branch coverage", () => {
    * runtime initialization of user domain mappings, the user-domain branch yields the same path as no-config (returns concise domain).
    */
 
-  test("returns the concise domain when getDomainConfig returns no service for the URL (last-resort fallthrough)", () => {
+  test("returns the site's name when getDomainConfig returns no service for the URL (last-resort fallthrough)", () => {
 
     /* No DOMAIN_CONFIG entry, no user domain mapping -> the function falls through to extractDomain at the bottom. We use a synthetic domain that we know is
      * not present in either map.
      */
-    assert.equal(getServiceDisplayName("https://example.test/"), "example.test");
+    assert.equal(getServiceDisplayName("https://example.test/"), "Example");
   });
 });
 
@@ -859,13 +864,13 @@ describe("getChannelServiceLabel", () => {
     assert.equal(getChannelServiceLabel(channel), "Hulu", "URL resolves to the builtin service name");
   });
 
-  test("returns the concise domain when URL resolves to no known service", () => {
+  test("returns the site's name when URL resolves to no known service", () => {
 
     /* No service, no profile, unknown URL -> falls through to extractDomain via getServiceDisplayName.
      */
     const channel = makeChannel({ url: "https://example.test/" });
 
-    assert.equal(getChannelServiceLabel(channel), "example.test");
+    assert.equal(getChannelServiceLabel(channel), "Example");
   });
 });
 

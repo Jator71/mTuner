@@ -22,7 +22,7 @@ import type { ChannelBindingValues, ChannelFormValues } from "../../../../config
 import type { ChannelDelta, ChannelSourceChoice, ResolvedChannel, StoredChannel } from "../../../../types/index.ts";
 import type { ChannelEditForm, ChannelSave, InlineEditBody } from "./crud.shared.ts";
 import type { Express, Request, Response } from "express";
-import { LOG, isPlainObject, ownEntry, readTextField, sanitizeString } from "../../../../utils/index.ts";
+import { LOG, isPlainObject, ownEntry, readTextField, sanitizeString, siteNameOfUrl } from "../../../../utils/index.ts";
 import { M3U_FIELDS, playlistHintForChange, playlistHintForDelta, playlistHintForStored } from "../http/playlistHint.ts";
 import { NotFoundRefusalError, readRequestBody, sendFormErrors, sendNotFoundError, sendSuccess, sendValidationError } from "../../http/envelope.ts";
 import { applyChannelDelta, clearSourceOverrides, getUserChannels, hasChannelOverrides, isUserChannel,
@@ -386,6 +386,9 @@ function buildUserChannelFromForm(formValues: ChannelFormValues, tags: readonly 
 // One source's row in a save's body: the source it names and how that source reaches the channel.
 interface SourceRow extends ChannelBindingValues {
 
+  // mTuner: the source's capture method as the row posts it: true to always capture, false to use the site's own stream, null to follow the channel's Force
+  // capture, and absent when the row offers no choice, which keeps what is stored.
+  readonly capture?: boolean | null;
   readonly key: string;
 }
 
@@ -412,6 +415,76 @@ interface SourcesWrite {
 
   // The rows of the sources the save writes.
   readonly rows: readonly SourceRow[];
+}
+
+// mTuner: what a row's capture field reads as when it holds a value no choice names, and the sentence refusing it.
+const CAPTURE_REFUSED = Symbol("capture refused");
+const CAPTURE_FIELD_MESSAGE = "A source's capture method must be capture, site stream or follow the channel.";
+
+/**
+ * mTuner: reads a row's capture method: "true" or true always captures, "false" or false uses the site's own stream, "" or null follows the channel's Force
+ * capture, and an absent field keeps what is stored.
+ * @param value - The row's capture field, untrusted.
+ * @returns The method, undefined when absent, or CAPTURE_REFUSED for any other value.
+ */
+function readCaptureField(value: unknown): boolean | null | undefined | typeof CAPTURE_REFUSED {
+
+  if(value === undefined) {
+
+    return undefined;
+  }
+
+  if((value === null) || (value === "")) {
+
+    return null;
+  }
+
+  if((value === true) || (value === "true")) {
+
+    return true;
+  }
+
+  if((value === false) || (value === "false")) {
+
+    return false;
+  }
+
+  return CAPTURE_REFUSED;
+}
+
+/**
+ * mTuner: reports whether a row asks for a capture method other than the one its source stores. A row that offers no choice asks for none.
+ * @param source - The source's resolved entry.
+ * @param row - The row.
+ * @returns True when the row changes the source's capture method.
+ */
+function changesCapture(source: Pick<ResolvedChannel, "capture">, row: SourceRow): boolean {
+
+  return (row.capture !== undefined) && ((row.capture ?? undefined) !== source.capture);
+}
+
+/**
+ * mTuner: composes the key of a source a user adds beside a channel's others: the channel's key and the site's name, "lovenature-pluto", numbered past any key
+ * the catalog or the stored map already holds, and held to the length a channel key may take.
+ * @param channels - The stored map the write holds.
+ * @param key - The channel's key.
+ * @param url - The new source's URL.
+ * @returns The new source's key.
+ */
+function addedSourceKey(channels: Readonly<Record<string, unknown>>, key: string, url: string): string {
+
+  const site = siteNameOfUrl(url).toLowerCase().replaceAll(/[^a-z0-9]+/g, "");
+  const stem = (key + "-" + (site || "source")).slice(0, 46).replace(/-+$/, "");
+
+  for(let count = 1; ; count++) {
+
+    const candidate = (count === 1) ? stem : stem + "-" + String(count);
+
+    if(!isHeldChannel(candidate, channels)) {
+
+      return candidate;
+    }
+  }
 }
 
 /**
@@ -461,8 +534,16 @@ function readSourcesWrite(body: Readonly<Record<string, unknown>>): { readonly e
       return { error: NON_TEXT_FIELD_MESSAGE };
     }
 
+    const capture = readCaptureField(row["capture"]);
+
+    if(capture === CAPTURE_REFUSED) {
+
+      return { error: CAPTURE_FIELD_MESSAGE };
+    }
+
     rows.push({
 
+      ...((capture === undefined) ? {} : { capture }),
       channelSelector: sanitizeString(readTextField(row["channelSelector"])),
       key: readTextField(row["key"]),
       profile: sanitizeString(readTextField(row["profile"])),
@@ -564,6 +645,25 @@ function refuseCustomAdd({ key, listed, ownRow, row }: { readonly key: string; r
 }
 
 /**
+ * mTuner: refuses a source added beside a channel's others that tunes exactly what one of them already tunes, since the channel would only repeat a failed tune.
+ * @param listed - The channel's entries.
+ * @param row - The new source's row.
+ * @returns The sentence refusing the add, or undefined when it stands.
+ */
+function refuseRepeatedSource(listed: readonly SourceEntry[], row: SourceRow): string | undefined {
+
+  const same = listed.find((source) => {
+
+    const channel = getResolvedChannel(source.key);
+
+    return (channel !== undefined) && bindingMatches(channel, row);
+  });
+
+  return same ? ("This channel already has this URL" + (same.label ? " as its " + same.label + " source" : "") + ". Edit that source in its Settings instead.") :
+    undefined;
+}
+
+/**
  * Validates a save's rows, keying each error by its source and field and opening its sentence with the source's name, because one form holds several URLs. A row of the
  * channel's predefined source shows the catalog's values and takes none, so a row that differs from them is refused.
  * @param rows - The rows, each naming one of the sources.
@@ -619,8 +719,13 @@ function writeSourceBinding(data: ChannelsFileData, sourceKey: string, binding: 
 }
 
 // A user-keyed source has no catalog entry for a delta to differ from, so it stores its whole binding, because replaceVariantBinding clears a URL a partial one omits.
-const wholeBinding = ({ channelSelector, profile, url }: ChannelBindingValues): ChannelDelta => ({ ...(channelSelector ? { channelSelector } : {}),
-  ...(profile ? { profile } : {}), url });
+// mTuner: a row offering no capture choice keeps the method the source stores, which the whole binding carries over.
+const wholeBinding = ({ capture, channelSelector, profile, url }: ChannelBindingValues & { readonly capture?: boolean | null }, stored?: boolean): ChannelDelta => {
+
+  const method = (capture === undefined) ? stored : (capture ?? undefined);
+
+  return { ...((method === undefined) ? {} : { capture: method }), ...(channelSelector ? { channelSelector } : {}), ...(profile ? { profile } : {}), url };
+};
 
 /**
  * Writes a catalog channel's own values. A URL on a sibling's service means that sibling, so the sibling stores the binding and leads the channel's order, and the
@@ -724,10 +829,13 @@ function readRequestNames(data: ChannelsFileData, { found, foundChoice, key, ren
  * @param options.tags - The tags the save holds.
  * @param options.values - The channel's values as the save leaves them.
  * @param options.write - The sources half of the body.
+ * @param options.addsSource - mTuner: whether the save's new source goes in as a source of its own beside the channel's others, rather than as the channel's one
+ * custom source, because the channel already holds a custom source, changed its own binding, or is one the user added.
  * @returns The playlist hint the channel's own fields call for.
  */
-function writeChannelSave(data: ChannelsFileData, { changedRows, key, listed, tags, values, write }: { readonly changedRows: readonly SourceRow[]; readonly key: string;
-  readonly listed: readonly SourceEntry[]; readonly tags: readonly string[]; readonly values: ChannelFormValues; readonly write: SourcesWrite; }): string {
+function writeChannelSave(data: ChannelsFileData, { addsSource, changedRows, key, listed, tags, values, write }: { readonly addsSource: boolean;
+  readonly changedRows: readonly SourceRow[]; readonly key: string; readonly listed: readonly SourceEntry[]; readonly tags: readonly string[];
+  readonly values: ChannelFormValues; readonly write: SourcesWrite; }): string {
 
   if(!isHeldChannel(key, data.channels)) {
 
@@ -744,7 +852,7 @@ function writeChannelSave(data: ChannelsFileData, { changedRows, key, listed, ta
   const foundChoice = ownEntry(data.channelSources, key);
   const base = getPredefinedChannel(key);
   const previous = ownEntry(data.channels, key);
-  const addsCustom = write.rows.some((row) => row.key === CUSTOM_SOURCE_TOKEN);
+  const addsCustom = !addsSource && write.rows.some((row) => row.key === CUSTOM_SOURCE_TOKEN);
   let hint: string;
 
   if(base) {
@@ -778,7 +886,9 @@ function writeChannelSave(data: ChannelsFileData, { changedRows, key, listed, ta
       writeSourceBinding(data, row.key, pickBindingFields(computePredefinedDelta(catalogEntry, { ...values, ...row }, tags)));
     } else if(ownEntry(data.channels, row.key)) {
 
-      writeSourceBinding(data, row.key, wholeBinding(row));
+      const stored = ownEntry(data.channels, row.key) as { capture?: unknown };
+
+      writeSourceBinding(data, row.key, wholeBinding(row, (typeof stored.capture === "boolean") ? stored.capture : undefined));
     } else {
 
       throw new ConfigurationRejectedError(SOURCES_CHANGED_MESSAGE);
@@ -794,7 +904,18 @@ function writeChannelSave(data: ChannelsFileData, { changedRows, key, listed, ta
     }
   }
 
-  const { rename, sources } = settleChannelSources(data, key, found);
+  // mTuner: a source added beside the channel's others takes a key of its own, which every name the request gives the new row reads as.
+  const addedRow = addsSource ? write.rows.find((row) => row.key === CUSTOM_SOURCE_TOKEN) : undefined;
+  const addedKey = addedRow ? addedSourceKey(data.channels, key, addedRow.url) : undefined;
+
+  if(addedRow && addedKey) {
+
+    data.channels[addedKey] = { canonicalKey: key, ...wholeBinding(addedRow) };
+  }
+
+  const settled = settleChannelSources(data, key, found);
+  const { sources } = settled;
+  const rename = (sourceKey: string): string | undefined => (((addedKey !== undefined) && (sourceKey === CUSTOM_SOURCE_TOKEN)) ? addedKey : settled.rename(sourceKey));
 
   if(write.anchors || write.off || write.order || write.reset || (write.automaticRanking !== undefined)) {
 
@@ -957,16 +1078,15 @@ export function registerCrudRoutes(app: Express): void {
       return;
     }
 
-    // A channel takes one custom source, and a channel the user added has no original for one to sit beside. A custom source going in this save still counts, since the
-    // page offers no add until it saves.
+    /* A channel takes one custom source, and a channel the user added has no original for one to sit beside. mTuner: a source added past that, or to a channel the
+     * user added, or to a channel whose own binding was changed, goes in as a source of its own beside the channel's others, so one channel can hold any number of
+     * sources, each streaming by its own method. A new source given a stream method of its own goes in that way too, since the channel's own entry carries none.
+     */
     const customRow = write.rows.find((row) => row.key === CUSTOM_SOURCE_TOKEN);
-
-    if(customRow && (!isPredefinedChannel(key) || listed.some((source) => source.custom))) {
-
-      sendValidationError(res, "A channel holds one custom source.");
-
-      return;
-    }
+    const ownRow = write.rows.find((row) => row.key === key);
+    const ownResolved = getResolvedChannel(key);
+    const addsSource = (customRow !== undefined) && (!isPredefinedChannel(key) || listed.some((source) => source.custom) || ((customRow.capture ?? null) !== null) ||
+      holdsBinding(ownEntry(getUserChannels(), key)) || ((ownRow !== undefined) && (ownResolved !== undefined) && !bindingMatches(ownResolved, ownRow)));
 
     // The save names the sources it leaves: what the channel lists without those it removes, and the custom source it adds.
     const leftSources = [ ...listed.filter((source) => !write.remove.includes(source.key)), ...(customRow ? [NEW_CUSTOM_SOURCE] : []) ];
@@ -983,12 +1103,11 @@ export function registerCrudRoutes(app: Express): void {
 
     const { formValues, tags } = parseFormBody(body);
     const errors = { ...validateIdentityValues(formValues, key), ...validateSourceRows(write.rows, leftSources) };
-    const ownRow = write.rows.find((row) => row.key === key);
 
     // The add is classified only once its URL reads as a URL, and its sentence answers the field the user typed.
     if(customRow && !errors[CUSTOM_SOURCE_TOKEN + ".url"]) {
 
-      const addRefusal = refuseCustomAdd({ key, listed, ownRow, row: customRow });
+      const addRefusal = addsSource ? refuseRepeatedSource(listed, customRow) : refuseCustomAdd({ key, listed, ownRow, row: customRow });
 
       if(addRefusal) {
 
@@ -1005,7 +1124,7 @@ export function registerCrudRoutes(app: Express): void {
 
     const resolved = getResolvedChannel(key);
     const catalog = write.remove.includes(key) ? getPredefinedChannel(key) : undefined;
-    const binding = customRow ?? ownRow ?? catalog ?? resolved;
+    const binding = (addsSource ? undefined : customRow) ?? ownRow ?? catalog ?? resolved;
     const values: ChannelFormValues = { ...formValues, channelSelector: binding?.channelSelector ?? "", profile: binding?.profile ?? "", url: binding?.url ?? "" };
 
     // Nothing changed when the channel's values, every row, the order, the anchors and the automatic-ranking choice all read as they stand. An unknown row reads as
@@ -1014,7 +1133,7 @@ export function registerCrudRoutes(app: Express): void {
 
       const source = getResolvedChannel(row.key);
 
-      return (row.key !== key) && (row.key !== CUSTOM_SOURCE_TOKEN) && !(source && bindingMatches(source, row));
+      return (row.key !== key) && (row.key !== CUSTOM_SOURCE_TOKEN) && !(source && bindingMatches(source, row) && !changesCapture(source, row));
     });
     const choice = getChannelSource(key);
     const nextChoice = readSourceOrderWrite(choice, { ...names, ...(write.anchors ? { anchors: write.anchors } : {}),
@@ -1043,7 +1162,7 @@ export function registerCrudRoutes(app: Express): void {
 
     await mutateChannels((data) => {
 
-      fieldHint = writeChannelSave(data, { changedRows, key, listed, tags, values, write });
+      fieldHint = writeChannelSave(data, { addsSource, changedRows, key, listed, tags, values, write });
     });
 
     if(values.stationId) {

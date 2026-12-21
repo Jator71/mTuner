@@ -55,7 +55,7 @@ describe("CHANNEL_BINDING_KEYS", () => {
     // Binding partition mirrors ChannelServiceBinding. The compile-time check guarantees structural coverage; here we lock literal membership.
     assert.deepEqual(
       [...CHANNEL_BINDING_KEYS],
-      [ "channelSelector", "dismissSelector", "profile", "scrollSelector", "scrollTarget", "scrollToBottom", "service", "url" ]
+      [ "capture", "channelSelector", "dismissSelector", "profile", "scrollSelector", "scrollTarget", "scrollToBottom", "service", "url" ]
     );
   });
 
@@ -138,10 +138,10 @@ describe("DELTA_ELIGIBLE_BINDING_KEYS", () => {
   test("contains the expected user-overridable binding field names", () => {
 
     // Delta-eligible binding excludes internal DOM-hook fields (dismissSelector, scrollSelector, scrollTarget, scrollToBottom, service) that are owned by site
-    // profiles or ServiceVariant catalog entries. Only channelSelector, profile, and url are exposed to user input.
+    // profiles or ServiceVariant catalog entries. Only capture (mTuner's per-source stream method), channelSelector, profile, and url are exposed to user input.
     assert.deepEqual(
       [...DELTA_ELIGIBLE_BINDING_KEYS],
-      [ "channelSelector", "profile", "url" ]
+      [ "capture", "channelSelector", "profile", "url" ]
     );
   });
 
