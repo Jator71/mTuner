@@ -6,7 +6,7 @@
  * for the streams to end.
  */
 
-import { CHECKBOX_LIST_GRID_CLASS, DEPENDS_DISABLED_CLASS, SAVE_BAR_HEIGHT_PROPERTY } from "../../config/vocabulary.shared.ts";
+import { CHECKBOX_LIST_GRID_CLASS, DEPENDS_DISABLED_CLASS, LOCKED_OUT_CLASS, SAVE_BAR_HEIGHT_PROPERTY } from "../../config/vocabulary.shared.ts";
 import { CHEVRON, CHEVRON_OPEN } from "../components/marks.ts";
 import { CONFIG_SUBTAB_GROUP, MAIN_TAB_GROUP } from "../../root/tabGroups.shared.ts";
 import { PANEL_BLOCK_INSET, selectedPanelSelector, selectsTab } from "../frame.ts";
@@ -102,6 +102,7 @@ export function generateConfigurationStyles(): string {
     ".form-group > .form-error { background: var(--status-error-bg); color: var(--status-error-text); }",
     ".form-group." + DEPENDS_DISABLED_CLASS + " { pointer-events: none; }",
     ".form-group." + DEPENDS_DISABLED_CLASS + " > * { opacity: 0.5; }",
+    ".form-group." + LOCKED_OUT_CLASS + " :is(.form-label, .form-description, .form-default, .form-control) { opacity: 0.5; }",
 
     /* A checkbox list's boxes stand in the control's column one to a line, each beside its label, and an item that takes no press says why in the muted text. The
      * pointer and the refusal each name their own items, so neither rule overrides the other.

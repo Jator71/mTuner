@@ -9,7 +9,7 @@
 
 mTuner was called mCast until 0.3.9, and ManorCast before 0.2.4. See [Moving from mCast](#moving-from-mcast) for what changed.
 
-**Browser-based live TV capture for Channels DVR, Plex and IPTV clients, served as HLS and MPEG-TS, and installed with Docker.**
+**Browser-based live TV capture for Channels DVR, Plex and IPTV clients, served as HLS and MPEG-TS, and installed with Docker or directly on Windows.**
 
 mTuner plays live channels from the streaming services and TV Everywhere sites you already subscribe to in Google Chrome, captures them, and serves
 them on your network:
@@ -62,6 +62,30 @@ To update: `docker compose pull && docker compose up -d` in the same folder. You
 To build the image yourself instead of pulling it: `docker build -t mtuner:local .` from a clone of this repository, and set `image: mtuner:local`
 in `docker-compose.yml`.
 
+## Install on Windows
+
+mTuner runs directly on Windows 10 or 11, using your own Chrome and graphics chip. Don't use Docker Desktop there: it can't reach the graphics chip.
+
+1. Install [Node.js](https://nodejs.org) (the LTS release, 22.20 or later) and [Google Chrome](https://www.google.com/chrome/).
+2. Open **Command Prompt** (in PowerShell, Windows may refuse to run npm's scripts) and run:
+
+   ```bat
+   npm install -g --allow-remote=root --allow-scripts=ffmpeg-for-homebridge https://github.com/Jator71/mTuner/releases/latest/download/mtuner.tgz
+   ```
+
+3. Start mTuner with `mtuner`, and allow it through Windows Firewall when asked, so your players can reach it.
+4. Open `http://localhost:3222`, pick your services under **Channels → Services**, and log in to each one in the Chrome window mTuner opens.
+5. Once it works, press Ctrl-C and run `mtuner service install` to have mTuner start in the background whenever you log in to Windows.
+
+Then add it to your player with the addresses in step 4 of the Docker install, using the PC's name or IP address.
+
+- **Dedicated tuners** aren't available on Windows yet, so their settings are greyed out and every stream uses the shared Chrome window.
+- The PC has to stay on, awake and logged in, with a monitor (or a virtual display driver or HDMI dummy plug).
+- Settings, channels and logins are in `%USERPROFILE%\.mtuner`, or `%USERPROFILE%\.manorcast` if only that older folder exists.
+- To update: **Upgrade** on the Dashboard, or `mtuner upgrade`. To remove: `mtuner service uninstall`, then `npm uninstall -g mtuner`.
+
+The same command installs mTuner on macOS and Linux with Node.js. On Linux, dedicated tuners work once Xvfb is installed.
+
 ## Moving from 0.3.9 or earlier
 
 0.3.10 renamed the last ManorCast-era names to mTuner's. **Nothing needs to change in an existing stack or compose file:** mTuner reads the old
@@ -109,7 +133,8 @@ mTuner is numbered by generation, separately from PrismCast: **0.1** was the pri
 **PrismCast 2.0.1**. [Changelog.md](Changelog.md) lists what each mTuner release changed and which PrismCast release it is built on.
 
 To publish a release: set `version` in `package.json`, add its entry at the top of `Changelog.md`, merge, then create a GitHub release with the tag
-`v<version>` (for example `v0.2.0`). CI then publishes `ghcr.io/jator71/mtuner:<version>` and `:latest`.
+`v<version>` (for example `v0.2.0`). CI then publishes `ghcr.io/jator71/mtuner:<version>` and `:latest`,
+and attaches the npm package, `mtuner.tgz`, to the release.
 
 ## What mTuner changes
 
@@ -148,7 +173,8 @@ Set the number of streams you want to capture on dedicated screens under **Setti
 
 A stream on a tuner is the only page on its screen, always in front, so Chrome never throttles it as a background tab and it shares no compositor with
 other streams. When every tuner is busy, or one fails to start, the stream falls back to PrismCast's shared window, so a stream never fails because of the
-pool. Tuners start on first use and stay warm for the next stream. Linux only (that includes the Docker image).
+pool. Tuners start on first use and stay warm for the next stream. They need Linux with Xvfb, which the Docker image brings; on Windows and macOS their settings are greyed out and every stream uses the
+shared window.
 
 **Which channels use a tuner.** A channel tries a tuner first only when you ask for it, and every other channel captures in the shared window. Two ways
 to ask, which add together:
@@ -241,7 +267,7 @@ Conflicts are usually on the lines this fork renames (see the table above): keep
 ## Credits and license
 
 - [PrismCast](https://github.com/hjdhjd/prismcast) by HJD, which mTuner is built on. PrismCast's own README is kept in [PRISMCAST.md](PRISMCAST.md),
-  and parts of it describe PrismCast's npm and Homebrew installs, which mTuner doesn't offer.
+  and parts of it describe PrismCast's own npm package and Homebrew install, which install PrismCast, not mTuner.
 - [Chrome Capture for Channels](https://github.com/fancybits/chrome-capture-for-channels) by the Channels DVR team, which PrismCast grew from.
 
 mTuner is released under the [ISC License](LICENSE.md), the same license as PrismCast, with HJD's copyright notice kept.

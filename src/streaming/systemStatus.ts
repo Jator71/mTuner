@@ -9,7 +9,7 @@ import type { Browser } from "puppeteer-core";
 import { CONFIG } from "../config/settings/configuration.ts";
 import type { Nullable } from "../types/index.ts";
 import type { SystemStatus } from "./statusEmitter.shared.ts";
-import { clampTunerCount } from "../mtuner/tuners.ts";
+import { runnableTunerCount } from "../mtuner/tunerSupport.ts";
 import { emitSystemStatusChanged } from "./statusEmitter.ts";
 import { getStreamCount } from "./registry.ts";
 
@@ -94,5 +94,5 @@ export async function emitCurrentSystemStatus(): Promise<void> {
    * consumers receive it, so the later of two racing emits is also the truer one.
    */
   emitSystemStatusChanged(composeSystemStatus({ ...readProcessStatus(), browser, captureImpaired: getCaptureImpairment() !== null, pageCount,
-    streams: { active: getStreamCount(), limit: CONFIG.streaming.maxConcurrentStreams, tuners: clampTunerCount(CONFIG.streaming.tuners) } }));
+    streams: { active: getStreamCount(), limit: CONFIG.streaming.maxConcurrentStreams, tuners: runnableTunerCount(CONFIG.streaming.tuners) } }));
 }

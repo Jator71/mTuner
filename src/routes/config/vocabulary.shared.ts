@@ -22,6 +22,11 @@ export const PENDING_KIND_ATTRIBUTE = "data-pending-kind";
 export const DEPENDS_ON_ATTRIBUTE = "data-depends-on";
 export const DEPENDS_DISABLED_CLASS = "depends-disabled";
 
+/**
+ * mTuner: the class of a settings group whose setting this machine cannot use, which greys it out around the notice that says why.
+ */
+export const LOCKED_OUT_CLASS = "locked-out";
+
 // The attribute a field's control carries holding the value its reset puts back. The server's settings and channel forms write it, and the page's resets and
 // its reading of a changed field read it.
 export const DEFAULT_VALUE_ATTRIBUTE = "data-default";

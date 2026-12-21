@@ -162,7 +162,7 @@ export function getStartedPieces({ baseUrl }: HelpContext): Readonly<Record<Help
           html("<strong>The Docker image</strong>, which comes with its own Chrome, Node.js and virtual display. It lives on GitHub's container ",
             "registry...<code>ghcr.io/jator71/mtuner</code>. The image is for computers with Intel processors."),
           html("<strong>A computer running macOS, Linux or Windows</strong>, with a Node.js release that's still in long-term support (22.20 or later) and the ",
-            "current release of Google Chrome.")),
+            "current release of Google Chrome. Dedicated tuners need the Docker image, or Linux with Xvfb (a virtual display).")),
         "<p>Older Node.js releases, older Chrome releases and Chromium aren't supported.</p>",
         table([ "You also need", "Details" ], [
           [ html("A computer that stays on"), html("It needs to be on whenever you watch or record.") ],

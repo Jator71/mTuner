@@ -25,7 +25,7 @@ export type VideoEncoderChoice = "chrome" | "vaapi" | "x264";
 // The render node and FFmpeg binary the VA-API encoder uses unless the environment names others. The image's Debian FFmpeg is built with VA-API, and the FFmpeg
 // PrismCast bundles is not, so the host encoder names the system one.
 const DEFAULT_RENDER_NODE = "/dev/dri/renderD128";
-const DEFAULT_FFMPEG = "/usr/bin/ffmpeg";
+const DEFAULT_FFMPEG = (process.platform === "linux") ? "/usr/bin/ffmpeg" : "ffmpeg";
 
 // The RGB layouts Chrome can hand over. VA-API uploads them as they are and its video processor converts them to NV12 on the GPU, which on the CPU costs about a
 // core per 1080p60 stream.

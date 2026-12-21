@@ -581,5 +581,11 @@ export async function installBrowserIdentity(browser: Browser, settings: Identit
  */
 export async function installConfiguredIdentity(browser: Browser): Promise<Nullable<string>> {
 
+  // Chrome on Windows has the Windows identity already, its own.
+  if(process.platform === "win32") {
+
+    return null;
+  }
+
   return installBrowserIdentity(browser, identitySettingsFrom(CONFIG.browser));
 }

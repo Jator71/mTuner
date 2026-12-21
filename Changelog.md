@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 mTuner (called mCast from 0.2.4 to 0.3.8, and ManorCast before that) is numbered on its own, by generation: 0.1 was the private fork of PrismCast 1.14, and 0.2 is this public fork of PrismCast 2.0.1. The 1.x and 2.x
 entries below the mTuner, mCast and ManorCast ones are HJD's, for the PrismCast releases mTuner is built on.
 
+## 0.3.13 (unreleased)
+  * New: **mTuner runs on Windows without Docker**, and as a Node.js install on macOS and Linux. Each release now carries an npm package, and one command installs it. See **Install on Windows** in the README. It uses the machine's own Google Chrome and graphics chip, and `mtuner service install` starts it when you log in.
+  * Change: **dedicated tuners are greyed out where they can't run**, with the reason beside them: **Dedicated Tuners** and **Dedicated-Screen Channels** in Settings, and **Use dedicated tuner** on a channel. That is Windows, macOS, and a Linux machine without Xvfb. A choice brought over from a machine that has tuners is kept, and the Dashboard shows no tuner count.
+  * Change: **Browser Identity** and **Windows Identity Sites** are greyed out on Windows, where Chrome already is Windows Chrome.
+  * Fix: `mtuner upgrade`, and **Upgrade** on the page, would have installed PrismCast on a Node.js install. They now install mTuner's own newest release.
+
 ## 0.3.12 (2026-12-21)
   * Fix: **dedicated-screen tuners that never started** ("Dedicated-screen tuner 1 could not start, so this stream uses the shared window: Missing X server to start the headful browser"). In Docker with an Intel or AMD GPU, each tuner's virtual screen is GPU-backed (`-vfbdevice /dev/dri/renderD128`), like the main one. That GPU-backed Xvfb crashes when its last client disconnects and it resets, which happened right after mTuner's readiness check, so Chrome found no X server and every dedicated tune fell back to the shared window. Tuner screens now run with `-noreset`, as the main screen always has, so they stay up and keep the GPU.
   * Fix: if a GPU-backed tuner screen still fails, the tuner starts again on a plain virtual screen at once (Chrome then renders and encodes on the CPU), and every tuner after it does too, until mTuner restarts. The log says so once.

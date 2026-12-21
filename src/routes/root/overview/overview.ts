@@ -18,9 +18,9 @@ import type { Markup } from "../../../utils/index.ts";
 import type { OverviewFacts } from "./overviewFacts.shared.ts";
 import type { OverviewView } from "./overview.shared.ts";
 import type { TuneHistoryEntry } from "../../../streaming/tuneHistory.shared.ts";
-import { clampTunerCount } from "../../../mtuner/tuners.ts";
 import { hasGuideSources } from "../../../mtuner/guide/guide.ts";
 import { helpAddress } from "../tabGroups.shared.ts";
+import { runnableTunerCount } from "../../../mtuner/tunerSupport.ts";
 import { systemClock } from "homebridge-plugin-utils";
 
 /* The Overview reads top to bottom as questions in order: is anything wrong, what is playing, and where to go next. Get started leads (mTuner dropped the status
@@ -106,7 +106,7 @@ function renderConnect({ baseUrl, facts }: { baseUrl: string; facts: OverviewFac
 export function generateOverviewContent({ baseUrl, facts, loginAlert, streams: playing, system, tuneHistory }: OverviewContentOptions): Markup {
 
   // mTuner: the tuners the streams playing hold, of the pool's fixed size.
-  const tunerTotal = clampTunerCount(CONFIG.streaming.tuners);
+  const tunerTotal = runnableTunerCount(CONFIG.streaming.tuners);
   const tunersBusy = countBusyTuners(playing.map((stream) => stream.tuner));
   const view: OverviewView = { facts, figuresInMarkup: true, logins: loginAlert.count, system, uptime: system.uptime };
 

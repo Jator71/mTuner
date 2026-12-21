@@ -10,7 +10,7 @@
  */
 
 import type { DetectionContext, InstallStrategy } from "./detection.ts";
-import { INSTALL_STRATEGIES, UNKNOWN_INSTALL, detectInstallMethod } from "./detection.ts";
+import { INSTALL_STRATEGIES, PACKAGE_URL, UNKNOWN_INSTALL, detectInstallMethod } from "./detection.ts";
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { createPathHandle } from "./pathHandle.ts";
@@ -182,14 +182,14 @@ describe("HOMEBREW strategy", () => {
 
   test("does not match when currentFile lacks the Cellar marker", () => {
 
-    assert.equal(strategy.matches(makeContext({ currentFile: "/usr/local/lib/node_modules/prismcast/dist/upgrade/detection.js" })), false);
+    assert.equal(strategy.matches(makeContext({ currentFile: "/usr/local/lib/node_modules/mtuner/dist/upgrade/detection.js" })), false);
   });
 
   test("does not false-match an npm-on-Homebrew install at /opt/homebrew/lib/node_modules/", () => {
 
-    // Negative test: npm installed under Homebrew-managed Node lives at /opt/homebrew/lib/node_modules/prismcast/, which contains /homebrew/ but NOT
+    // Negative test: npm installed under Homebrew-managed Node lives at /opt/homebrew/lib/node_modules/mtuner/, which contains /homebrew/ but NOT
     // /Cellar/prismcast/. The marker is intentionally narrow to avoid this false positive.
-    assert.equal(strategy.matches(makeContext({ currentFile: "/opt/homebrew/lib/node_modules/prismcast/dist/upgrade/detection.js" })), false);
+    assert.equal(strategy.matches(makeContext({ currentFile: "/opt/homebrew/lib/node_modules/mtuner/dist/upgrade/detection.js" })), false);
   });
 });
 
@@ -202,14 +202,14 @@ describe("NPM_GLOBAL strategy", () => {
     assert.equal(strategy.id, "npm-global");
     assert.equal(strategy.displayName, "npm (global)");
     assert.equal(strategy.upgradeable, true);
-    assert.equal(strategy.upgradeCommand, "npm install -g prismcast@latest");
+    assert.equal(strategy.upgradeCommand, "npm install -g --prefer-online --allow-remote=root --allow-scripts=ffmpeg-for-homebridge " + PACKAGE_URL);
   });
 
   test("matches when currentFile starts with the npm global prefix", () => {
 
     const matched = strategy.matches(makeContext({
 
-      currentFile: "/usr/local/lib/node_modules/prismcast/dist/upgrade/detection.js",
+      currentFile: "/usr/local/lib/node_modules/mtuner/dist/upgrade/detection.js",
       runCommand: (cmd) => (cmd === "npm prefix -g") ? "/usr/local" : null
     }));
 
@@ -221,7 +221,7 @@ describe("NPM_GLOBAL strategy", () => {
     // Defensive: runCommand returns null on any failure. The strategy must defer cleanly rather than throw.
     const matched = strategy.matches(makeContext({
 
-      currentFile: "/usr/local/lib/node_modules/prismcast/dist/upgrade/detection.js",
+      currentFile: "/usr/local/lib/node_modules/mtuner/dist/upgrade/detection.js",
       runCommand: (): null => null
     }));
 
@@ -233,7 +233,7 @@ describe("NPM_GLOBAL strategy", () => {
     // Boundary: empty stdout is treated the same as a failure - we cannot anchor a path against an empty prefix.
     const matched = strategy.matches(makeContext({
 
-      currentFile: "/usr/local/lib/node_modules/prismcast/dist/upgrade/detection.js",
+      currentFile: "/usr/local/lib/node_modules/mtuner/dist/upgrade/detection.js",
       runCommand: (): string => ""
     }));
 
@@ -259,7 +259,7 @@ describe("NPM_GLOBAL strategy", () => {
 
     strategy.matches(makeContext({
 
-      currentFile: "/usr/local/lib/node_modules/prismcast/dist/upgrade/detection.js",
+      currentFile: "/usr/local/lib/node_modules/mtuner/dist/upgrade/detection.js",
       runCommand: (cmd: string): string => {
 
         seenCommands.push(cmd);
@@ -278,7 +278,7 @@ describe("NPM_GLOBAL strategy", () => {
     // returns the matching InstallInfo instead of falling through to the unknown sentinel.
     const matched = strategy.matches(makeContext({
 
-      currentFile: "C:\\Users\\jp\\AppData\\Roaming\\npm\\node_modules\\prismcast\\dist\\upgrade\\detection.js",
+      currentFile: "C:\\Users\\jp\\AppData\\Roaming\\npm\\node_modules\\mtuner\\dist\\upgrade\\detection.js",
       platform: "win32",
       runCommand: (cmd) => (cmd === "npm prefix -g") ? "C:\\Users\\jp\\AppData\\Roaming\\npm" : null
     }));
@@ -293,7 +293,7 @@ describe("NPM_GLOBAL strategy", () => {
     // whose npm prefix casing happens to differ from the canonical casing in import.meta.url; this test locks the behavior.
     const matched = strategy.matches(makeContext({
 
-      currentFile: "C:\\Users\\JP\\AppData\\Roaming\\npm\\node_modules\\prismcast\\dist\\upgrade\\detection.js",
+      currentFile: "C:\\Users\\JP\\AppData\\Roaming\\npm\\node_modules\\mtuner\\dist\\upgrade\\detection.js",
       platform: "win32",
       runCommand: (): string => "c:\\users\\jp\\appdata\\roaming\\npm"
     }));
@@ -307,7 +307,7 @@ describe("NPM_GLOBAL strategy", () => {
     // drive segment is part of the segment list and never folds across drives.
     const matched = strategy.matches(makeContext({
 
-      currentFile: "D:\\dev\\node_modules\\prismcast\\dist\\upgrade\\detection.js",
+      currentFile: "D:\\dev\\node_modules\\mtuner\\dist\\upgrade\\detection.js",
       platform: "win32",
       runCommand: (): string => "C:\\Users\\jp\\AppData\\Roaming\\npm"
     }));
@@ -325,12 +325,12 @@ describe("NPM_LOCAL strategy", () => {
     assert.equal(strategy.id, "npm-local");
     assert.equal(strategy.displayName, "npm (local)");
     assert.equal(strategy.upgradeable, true);
-    assert.equal(strategy.upgradeCommand, "npm install prismcast@latest");
+    assert.equal(strategy.upgradeCommand, "npm install --prefer-online --allow-remote=root --allow-scripts=ffmpeg-for-homebridge " + PACKAGE_URL);
   });
 
-  test("matches when currentFile contains /node_modules/prismcast/", () => {
+  test("matches when currentFile contains /node_modules/mtuner/", () => {
 
-    assert.equal(strategy.matches(makeContext({ currentFile: "/Users/me/myproject/node_modules/prismcast/dist/upgrade/detection.js" })), true);
+    assert.equal(strategy.matches(makeContext({ currentFile: "/Users/me/myproject/node_modules/mtuner/dist/upgrade/detection.js" })), true);
   });
 
   test("does not match when currentFile lacks the node_modules marker", () => {
@@ -346,7 +346,7 @@ describe("NPM_LOCAL strategy", () => {
 
     const ctx = makeContext({
 
-      currentFile: "/Users/me/myproject/node_modules/prismcast/dist/upgrade/detection.js",
+      currentFile: "/Users/me/myproject/node_modules/mtuner/dist/upgrade/detection.js",
       fileExists: (p) => {
 
         queriedPaths.push(p);
@@ -367,20 +367,20 @@ describe("NPM_LOCAL strategy", () => {
     // so the runner uses cwd=process.cwd() instead.
     const partial = strategy.resolve!(makeContext({
 
-      currentFile: "/orphan/node_modules/prismcast/dist/upgrade/detection.js",
+      currentFile: "/orphan/node_modules/mtuner/dist/upgrade/detection.js",
       fileExists: (): boolean => false
     }));
 
     assert.equal(partial.packageDir, undefined);
   });
 
-  test("matches a Windows path containing node_modules\\prismcast", () => {
+  test("matches a Windows path containing node_modules\\mtuner", () => {
 
-    // hasSegmentChain matches the "node_modules" + "prismcast" segment chain against a backslash-separated path because it dispatches through path.win32's
+    // hasSegmentChain matches the "node_modules" + "mtuner" segment chain against a backslash-separated path because it dispatches through path.win32's
     // separator, so the strategy fires correctly on this Windows layout. Locking the behavior with an explicit win32 fixture.
     const matched = strategy.matches(makeContext({
 
-      currentFile: "C:\\Users\\jp\\my-app\\node_modules\\prismcast\\dist\\upgrade\\detection.js",
+      currentFile: "C:\\Users\\jp\\my-app\\node_modules\\mtuner\\dist\\upgrade\\detection.js",
       platform: "win32"
     }));
 
@@ -396,7 +396,7 @@ describe("NPM_LOCAL strategy", () => {
 
     const ctx = makeContext({
 
-      currentFile: "C:\\Users\\jp\\my-app\\node_modules\\prismcast\\dist\\upgrade\\detection.js",
+      currentFile: "C:\\Users\\jp\\my-app\\node_modules\\mtuner\\dist\\upgrade\\detection.js",
       fileExists: (p) => {
 
         queriedPaths.push(p);
@@ -451,26 +451,26 @@ describe("detectInstallMethod (dispatcher)", () => {
 
     const info = detectInstallMethod(makeContext({
 
-      currentFile: "/usr/local/lib/node_modules/prismcast/dist/upgrade/detection.js",
+      currentFile: "/usr/local/lib/node_modules/mtuner/dist/upgrade/detection.js",
       runCommand: (cmd) => (cmd === "npm prefix -g") ? "/usr/local" : null
     }));
 
     assert.equal(info.method, "npm-global");
     assert.equal(info.upgradeable, true);
-    assert.equal(info.upgradeCommand, "npm install -g prismcast@latest");
+    assert.equal(info.upgradeCommand, "npm install -g --prefer-online --allow-remote=root --allow-scripts=ffmpeg-for-homebridge " + PACKAGE_URL);
   });
 
   test("returns the npm-local InstallInfo with packageDir resolved when the project root has a package.json", () => {
 
     const info = detectInstallMethod(makeContext({
 
-      currentFile: "/Users/me/proj/node_modules/prismcast/dist/upgrade/detection.js",
+      currentFile: "/Users/me/proj/node_modules/mtuner/dist/upgrade/detection.js",
       fileExists: (): boolean => true
     }));
 
     assert.equal(info.method, "npm-local");
     assert.equal(info.upgradeable, true);
-    assert.equal(info.upgradeCommand, "npm install prismcast@latest");
+    assert.equal(info.upgradeCommand, "npm install --prefer-online --allow-remote=root --allow-scripts=ffmpeg-for-homebridge " + PACKAGE_URL);
     assert.equal(info.packageDir, "/Users/me/proj");
   });
 
@@ -478,7 +478,7 @@ describe("detectInstallMethod (dispatcher)", () => {
 
     const info = detectInstallMethod(makeContext({
 
-      currentFile: "/orphan/node_modules/prismcast/dist/upgrade/detection.js",
+      currentFile: "/orphan/node_modules/mtuner/dist/upgrade/detection.js",
       fileExists: (): boolean => false
     }));
 
@@ -494,7 +494,8 @@ describe("detectInstallMethod (dispatcher)", () => {
     assert.equal(info.method, "unknown");
     assert.equal(info.displayName, "Unknown");
     assert.equal(info.upgradeable, false);
-    assert.equal(info.upgradeCommand, "npm install -g prismcast@latest", "unknown surfaces the npm-global command as a manual fallback");
+    assert.equal(info.upgradeCommand, "npm install -g --prefer-online --allow-remote=root --allow-scripts=ffmpeg-for-homebridge " + PACKAGE_URL,
+      "unknown surfaces the npm-global command as a manual fallback");
   });
 
   test("respects priority order: docker wins over a homebrew-shaped path", () => {
@@ -524,11 +525,11 @@ describe("detectInstallMethod (dispatcher)", () => {
 
   test("respects priority order: npm-global wins over an npm-local-shaped path", () => {
 
-    // Both strategies would match a path like /usr/local/lib/node_modules/prismcast/...; npm-global fires first because the dispatcher walks the registry in
+    // Both strategies would match a path like /usr/local/lib/node_modules/mtuner/...; npm-global fires first because the dispatcher walks the registry in
     // order and npm-global is listed before npm-local.
     const info = detectInstallMethod(makeContext({
 
-      currentFile: "/usr/local/lib/node_modules/prismcast/dist/upgrade/detection.js",
+      currentFile: "/usr/local/lib/node_modules/mtuner/dist/upgrade/detection.js",
       runCommand: (cmd) => (cmd === "npm prefix -g") ? "/usr/local" : null
     }));
 
@@ -543,8 +544,8 @@ describe("detectInstallMethod (dispatcher)", () => {
     const upgradeableContexts: Record<string, DetectionContext> = {
 
       "homebrew": makeContext({ currentFile: "/opt/homebrew/Cellar/prismcast/1.10.0/x.js" }),
-      "npm-global": makeContext({ currentFile: "/usr/local/lib/node_modules/prismcast/x.js", runCommand: () => "/usr/local" }),
-      "npm-local": makeContext({ currentFile: "/p/node_modules/prismcast/x.js", fileExists: () => true })
+      "npm-global": makeContext({ currentFile: "/usr/local/lib/node_modules/mtuner/x.js", runCommand: () => "/usr/local" }),
+      "npm-local": makeContext({ currentFile: "/p/node_modules/mtuner/x.js", fileExists: () => true })
     };
 
     for(const [ id, ctx ] of Object.entries(upgradeableContexts)) {
@@ -567,12 +568,12 @@ describe("detectInstallMethod (dispatcher)", () => {
       "homebrew": makeContext({ currentFile: "/opt/homebrew/Cellar/prismcast/1.10.0/x.js" }),
       "npm-global": makeContext({
 
-        currentFile: "/usr/local/lib/node_modules/prismcast/x.js",
+        currentFile: "/usr/local/lib/node_modules/mtuner/x.js",
         runCommand: () => "/usr/local"
       }),
       "npm-local": makeContext({
 
-        currentFile: "/p/node_modules/prismcast/x.js",
+        currentFile: "/p/node_modules/mtuner/x.js",
         fileExists: () => true
       })
     };
@@ -606,7 +607,7 @@ describe("detectInstallMethod (dispatcher)", () => {
     // resolved fields correctly).
     const info = detectInstallMethod(makeContext({
 
-      currentFile: "C:\\Users\\jp\\AppData\\Roaming\\npm\\node_modules\\prismcast\\dist\\upgrade\\detection.js",
+      currentFile: "C:\\Users\\jp\\AppData\\Roaming\\npm\\node_modules\\mtuner\\dist\\upgrade\\detection.js",
       platform: "win32",
       runCommand: (cmd) => (cmd === "npm prefix -g") ? "C:\\Users\\jp\\AppData\\Roaming\\npm" : null
     }));
@@ -614,7 +615,7 @@ describe("detectInstallMethod (dispatcher)", () => {
     assert.equal(info.method, "npm-global");
     assert.equal(info.displayName, "npm (global)");
     assert.equal(info.upgradeable, true);
-    assert.equal(info.upgradeCommand, "npm install -g prismcast@latest");
+    assert.equal(info.upgradeCommand, "npm install -g --prefer-online --allow-remote=root --allow-scripts=ffmpeg-for-homebridge " + PACKAGE_URL);
   });
 
   test("routes a Windows npm-local layout to the npm-local InstallInfo with a Windows-style packageDir", () => {
@@ -624,7 +625,7 @@ describe("detectInstallMethod (dispatcher)", () => {
     // the InstallInfo without any cross-platform normalization that would confuse npm on Windows.
     const info = detectInstallMethod(makeContext({
 
-      currentFile: "C:\\Users\\jp\\my-app\\node_modules\\prismcast\\dist\\upgrade\\detection.js",
+      currentFile: "C:\\Users\\jp\\my-app\\node_modules\\mtuner\\dist\\upgrade\\detection.js",
       fileExists: (p) => p === "C:\\Users\\jp\\my-app\\package.json",
       platform: "win32"
     }));
@@ -646,7 +647,7 @@ describe("UNKNOWN_INSTALL sentinel", () => {
 
   test("upgradeCommand mirrors the npm-global instruction as a manual fallback", () => {
 
-    assert.equal(UNKNOWN_INSTALL.upgradeCommand, "npm install -g prismcast@latest");
+    assert.equal(UNKNOWN_INSTALL.upgradeCommand, "npm install -g --prefer-online --allow-remote=root --allow-scripts=ffmpeg-for-homebridge " + PACKAGE_URL);
   });
 
   test("has no packageDir", () => {

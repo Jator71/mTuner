@@ -8,7 +8,7 @@ import { ADVANCED_TAB, SETTINGS_TAB } from "../../../config/settings/settingsTab
 import type { ApplyConfigurationResult, RestartResult } from "./save.ts";
 import type { ApplyResult, ChangeRejection, ConfigChange, ConfigChangePartition } from "../../../config/settings/reactivity.ts";
 import { CAPTURE_BASELINE_CODEC, RECOGNIZED_CODECS } from "../../../types/index.ts";
-import { CHECKBOX_LIST_ATTRIBUTE, CHECKBOX_LIST_GRID_CLASS, DEFAULT_VALUE_ATTRIBUTE, DEPENDS_DISABLED_CLASS, DEPENDS_ON_ATTRIBUTE, PENDING_KIND_ATTRIBUTE,
+import { CHECKBOX_LIST_ATTRIBUTE, CHECKBOX_LIST_GRID_CLASS, DEFAULT_VALUE_ATTRIBUTE, DEPENDS_DISABLED_CLASS, DEPENDS_ON_ATTRIBUTE, LOCKED_OUT_CLASS, PENDING_KIND_ATTRIBUTE,
   PENDING_PATH_ATTRIBUTE, formatSettingCount, writeCheckboxList } from "../vocabulary.shared.ts";
 import type { CaptureCodec, Config, Nullable } from "../../../types/index.ts";
 import { ConfigurationRejectedError, getCaptureCodecAllowlist, getConfigurationGap, getDefaults, getLoadedConfiguration, validateInteger,
@@ -35,6 +35,7 @@ import { defaultServiceOrder } from "../../../config/services/services.ts";
 import { generateBadge } from "../../kit/components.shared.ts";
 import { getConfigFilePath } from "../../../config/paths.ts";
 import { readConfig } from "../../../config/settings/store/configFile.ts";
+import { tunersUnavailableReason } from "../../../mtuner/tunerSupport.ts";
 
 /* The checkboxList setting type renders a grid of checkboxes backed by a hidden JSON array input. Each checkboxList field specifies a listItemsKey that identifies
  * which item provider to use. The registry maps keys to functions that return the list of items to render. Keeping the registry in the routes layer (not the config
@@ -138,6 +139,12 @@ const CONSTANT_BITRATE_LOCKOUT = "Chrome holds a constant bitrate only with a ha
 
 // Registry of lockout providers. Each key matches a lockoutKey value in CONFIG_METADATA.
 const LOCKOUT_PROVIDERS: Record<string, (saved: Readonly<Config>) => string | undefined> = {
+
+  // mTuner: Chrome on Windows is Windows Chrome already, so there is no identity to present.
+  browserIdentity: (): string | undefined => (process.platform === "win32") ? "Not needed on Windows: Chrome already presents itself as Windows Chrome." : undefined,
+
+  // mTuner: the dedicated-screen tuner settings, on a machine that cannot run them.
+  dedicatedTuners: tunersUnavailableReason,
 
   // The control is disabled wherever a constant request resolves to variable for the codec a stream registers with under the saved allowlist.
   videoBitrateMode: (saved: Readonly<Config>): string | undefined => {
@@ -526,7 +533,9 @@ function generateSettingField(options: SettingFieldOptions): Markup {
   const isDependencyDisabled = setting.dependsOn ? !getNestedValue(getLoadedConfiguration(), setting.dependsOn) : false;
 
   // A group whose toggle is off carries the grey-out. A changed field shows its dot and a locked one its disabled control and notice, so neither marks the group.
-  const groupClass = isDependencyDisabled ? html("form-group ", DEPENDS_DISABLED_CLASS) : "form-group";
+  // mTuner: a group a lockout provider disables greys out whole, all but the notice that says why.
+  const groupClass = isDependencyDisabled ? html("form-group ", DEPENDS_DISABLED_CLASS) :
+    ((disabledReason === undefined) ? "form-group" : html("form-group ", LOCKED_OUT_CLASS));
 
   // Build the opening div with optional data-depends-on attribute for client-side toggle behavior.
   const dependsAttr = dependsOnId ? html(" ", DEPENDS_ON_ATTRIBUTE, "=\"", escapeHtml(dependsOnId), "\"") : "";

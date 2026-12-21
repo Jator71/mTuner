@@ -25,6 +25,7 @@ import { getResolvedChannel } from "../config/services/services.ts";
 import { launch } from "puppeteer-core";
 import { launchWithCaptureExtension } from "../capture/index.ts";
 import path from "node:path";
+import { tunersUnavailableReason } from "./tunerSupport.ts";
 import { seedProfilePreferences } from "../browser/chrome/profileSeed.ts";
 import { createConnection } from "node:net";
 import type { ChildProcess } from "node:child_process";
@@ -191,7 +192,6 @@ export function getTunerPool(): TunerPool {
     launchOptions: buildLaunchOptions,
     loginStamp: (): number => loginStamp(getChromeDataDir(CONFIG)),
     mainBrowser: getBrowserInstance,
-    platform: process.platform,
     probeDisplay,
     profileRoot: () => path.join(getDataDir(), "tuners"),
     seedProfile: (profileDir: string): void => {
@@ -199,6 +199,7 @@ export function getTunerPool(): TunerPool {
       seedProfilePreferences(profileDir, false);
     },
     spawnXvfb,
+    unavailableReason: tunersUnavailableReason,
     xvfbOutput
   });
 
