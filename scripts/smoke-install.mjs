@@ -1,3 +1,4 @@
+/* global AbortSignal, URL, console, fetch, process */
 /* Copyright(C) 2026, mTuner contributors. Built on PrismCast, Copyright(C) 2024-2026, HJD (https://github.com/hjdhjd). All rights reserved.
  *
  * smoke-install.mjs: Checks an installed mTuner the way a user meets it: the mtuner command starts, serves its page, and captures a page that plays a video. On a

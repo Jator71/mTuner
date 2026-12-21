@@ -29,7 +29,7 @@
 import { CAPTURE_HOST, RECORDING_WORKER_UNREADABLE_REPLY_MESSAGE, failureText, recordingWorkerFailureText } from "./recordingWorker/contract.ts";
 import type { DocumentReply, DocumentRequest, HardwareSupport, HardwareSupportQuery, Hello, RecordingSettings, ResolvedEncoder, StartReply,
   SupportReply } from "../protocol.ts";
-import type { RecordingReply, RecordingRequest } from "./recordingWorker/contract.ts";
+import type { RecordingReply, RecordingRequest, TabAudioLayout } from "./recordingWorker/contract.ts";
 
 /* The failures this document raises itself. Each carries the phrase "capture extension", because the host classifies a capture failure as capture infrastructure
  * by that phrase: a recording that ended before its first keyframe was sent, a tab capture that did not carry both tracks, and a capability question its
@@ -60,6 +60,10 @@ const AUDIO_QUEUE_BUFFERS = 500;
  * the bound's one job is the terminate.
  */
 const WORKER_REPORT_BOUND_MS = 5000;
+
+// mTuner: how long a start waits for the tab's first audio buffer to read its layout from. A tab's audio runs from the start, silence included, a buffer every
+// 10 ms or so.
+const AUDIO_LAYOUT_BOUND_MS = 1000;
 
 /* Chrome's legacy constraint form, the one it reads a tab source from: the source and the track's bounds side by side under mandatory. The platform's own
  * constraint types describe only the standard form, which is why the request is built in this shape and handed over as the platform type.
@@ -113,6 +117,46 @@ function createRecordingWorker(): Worker {
 }
 
 /**
+ * mTuner: reads the sample rate and channel count a tab's audio arrives in, from its first buffer. Only Chrome on Windows is asked, whose AAC encoder refuses any
+ * layout but its own; everywhere else the start goes on at once.
+ * @param track - The tab's audio track.
+ * @returns The layout, or null off Windows and when no buffer arrived in time.
+ */
+async function readAudioLayout(track: MediaStreamTrack): Promise<TabAudioLayout | null> {
+
+  if(!navigator.userAgent.includes("Windows")) {
+
+    return null;
+  }
+
+  // The processor reads a clone of the track, so ending it leaves the recording's own track as it was.
+  const clone = track.clone();
+  const reader = new MediaStreamTrackProcessor<AudioData>({ track: clone }).readable.getReader();
+  const bound = setTimeout(() => { void reader.cancel(); }, AUDIO_LAYOUT_BOUND_MS);
+
+  try {
+
+    const { value } = await reader.read();
+
+    if(!value) {
+
+      return null;
+    }
+
+    const layout = { channels: value.numberOfChannels, sampleRate: value.sampleRate };
+
+    value.close();
+
+    return layout;
+  } finally {
+
+    clearTimeout(bound);
+    void reader.cancel().catch(() => undefined);
+    clone.stop();
+  }
+}
+
+/**
  * Starts one recording: the tab's capture, then its recording worker, resolving once the worker reports the first video key chunk handed to its frame writer.
  * @param settings - The recording's settings.
  * @param streamId - The stream id the worker obtained for the recording's tab.
@@ -129,6 +173,7 @@ async function start(settings: RecordingSettings, streamId: string): Promise<Res
   const [videoTrack] = stream.getVideoTracks();
   const [audioTrack] = stream.getAudioTracks();
 
+  let audioLayout: TabAudioLayout | null;
   let worker: Worker;
 
   // A capture without both tracks, or a recording worker the platform refuses to create, releases the tab's capture before the failure leaves.
@@ -139,6 +184,7 @@ async function start(settings: RecordingSettings, streamId: string): Promise<Res
       throw new Error(TRACK_MISSING_MESSAGE);
     }
 
+    audioLayout = await readAudioLayout(audioTrack);
     worker = createRecordingWorker();
   } catch(error) {
 
@@ -268,7 +314,7 @@ async function start(settings: RecordingSettings, streamId: string): Promise<Res
     track.addEventListener("ended", end);
   }
 
-  worker.postMessage({ port, settings, token, type: "start" } satisfies RecordingRequest);
+  worker.postMessage({ audioLayout, port, settings, token, type: "start" } satisfies RecordingRequest);
 
   let encoder: ResolvedEncoder;
 

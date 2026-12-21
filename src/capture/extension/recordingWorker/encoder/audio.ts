@@ -20,6 +20,7 @@
 
 import type { ResolvedEncoder } from "../../../protocol.ts";
 import type { SampleFrameWriter } from "./frames.ts";
+import type { TabAudioLayout } from "../contract.ts";
 
 // The codec string of AAC-LC, the one audio codec a capture encodes.
 const AUDIO_CODEC = "mp4a.40.2";
@@ -134,10 +135,19 @@ export function nearestAacRates(bitsPerSecond: number): number[] {
  * Answers a recording's audio plan: Chrome's AudioEncoder at the configured rate where it accepts AAC at that rate, at the nearest rate it accepts where it
  * refuses that one, as Chrome on Windows accepts only the rates of its own encoder, and the host at the configured rate where it accepts none, as on a system
  * whose Chrome has no AAC encoder.
+ *
+ * mTuner: Chrome's Windows encoder refuses a buffer in any layout but its own, and a tab's audio takes the layout of the computer's sound output, so audio at
+ * another rate or channel count goes to the host, whose FFmpeg resamples it.
  * @param bitsPerSecond - The configured rate, in bits per second.
+ * @param layout - The layout the tab's audio arrives in, or null where it was not read.
  * @returns The plan.
  */
-export async function resolveAudioPlan(bitsPerSecond: number): Promise<AudioPlan> {
+export async function resolveAudioPlan(bitsPerSecond: number, layout: TabAudioLayout | null = null): Promise<AudioPlan> {
+
+  if(layout && ((layout.sampleRate !== AUDIO_SAMPLE_RATE) || (layout.channels !== AUDIO_CHANNELS))) {
+
+    return { bitsPerSecond, encoder: "host" };
+  }
 
   for(const rate of [ bitsPerSecond, ...nearestAacRates(bitsPerSecond) ]) {
 

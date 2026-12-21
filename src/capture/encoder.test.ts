@@ -878,9 +878,11 @@ describe("resolveAudioPlan", () => {
    * Resolves a plan with AudioEncoder.isConfigSupported stubbed to accept the rates given.
    * @param bitsPerSecond - The configured rate.
    * @param accepted - The rates the stub accepts.
+   * @param layout - The layout the tab's audio arrives in, or null where it was not read.
    * @returns The plan and each rate the resolver asked about.
    */
-  const resolveWith = async (bitsPerSecond: number, accepted: readonly number[]): Promise<{ asked: number[]; plan: AudioPlan }> => {
+  const resolveWith = async (bitsPerSecond: number, accepted: readonly number[], layout: { channels: number; sampleRate: number } | null = null):
+    Promise<{ asked: number[]; plan: AudioPlan }> => {
 
     const asked: number[] = [];
     const realAudioEncoder = globalThis.AudioEncoder;
@@ -897,7 +899,7 @@ describe("resolveAudioPlan", () => {
 
     try {
 
-      return { asked, plan: await resolveAudioPlan(bitsPerSecond) };
+      return { asked, plan: await resolveAudioPlan(bitsPerSecond, layout) };
     } finally {
 
       globalThis.AudioEncoder = realAudioEncoder;
@@ -907,6 +909,15 @@ describe("resolveAudioPlan", () => {
   test("answers Chrome's encoder at the configured rate where it accepts AAC at that rate", async () => {
 
     assert.deepEqual(await resolveWith(256000, [256000]), { asked: [256000], plan: { bitsPerSecond: 256000, encoder: "chrome" } });
+  });
+
+  test("answers the host for a tab whose audio is in a layout Chrome's Windows encoder refuses, and Chrome's encoder for 48 kHz stereo", async () => {
+
+    const host = { asked: [], plan: { bitsPerSecond: 192000, encoder: "host" } };
+
+    assert.deepEqual(await resolveWith(192000, [192000], { channels: 2, sampleRate: 44100 }), host);
+    assert.deepEqual(await resolveWith(192000, [192000], { channels: 6, sampleRate: 48000 }), host);
+    assert.equal((await resolveWith(192000, [192000], { channels: 2, sampleRate: 48000 })).plan.encoder, "chrome");
   });
 
   test("answers the host at the configured rate where Chrome accepts no AAC", async () => {

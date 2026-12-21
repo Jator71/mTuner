@@ -27,12 +27,24 @@ export const RECORDING_WORKER_UNREADABLE_REPLY_MESSAGE = "The capture extension'
 export const DOCUMENT_UNREADABLE_REQUEST_MESSAGE = "The capture extension's recording worker could not read a request from the document.";
 
 /**
+ * mTuner: the sample rate and channel count a tab's audio arrives in.
+ */
+export interface TabAudioLayout {
+
+  readonly channels: number;
+  readonly sampleRate: number;
+}
+
+/**
  * A request the document posts to a recording worker. A start brings the recording's settings and the host's address, and the worker answers ready once its
  * socket is open and its encoders are resolved. A feed then brings the two track processors' streams, transferred, which the worker's pumps read
  * from that moment. An end asks the worker to end the recording, which it answers with ended once its socket has closed. A capability question, asked of a worker
  * created for it alone, is answered with support.
  */
 export type RecordingRequest = {
+
+  // mTuner: the layout the tab's audio arrives in, read from its first buffer on Windows, whose AAC encoder takes one layout alone. Null where it was not read.
+  readonly audioLayout: TabAudioLayout | null;
 
   // The host's port, read from the document's URL, which the recording socket dials.
   readonly port: string;
