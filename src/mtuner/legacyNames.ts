@@ -46,18 +46,20 @@ export function adoptLegacyEnv(env: Record<string, string | undefined> = process
 }
 
 /**
- * Picks the default data folder in a home folder: ~/.mtuner, unless only ~/.manorcast exists, in which case ManorCast's or mCast's folder stays in use. The old
- * folder is never moved, because in Docker it is a mount point that can't be renamed, and a service or a stack may name it.
+ * Picks the default data folder in a home folder: ~/.mtuner, unless this is a container where only ~/.manorcast exists, in which case ManorCast's or mCast's
+ * folder stays in use: it is the volume a stack from before 0.3.10 mounts, and a mount point can't be renamed. Outside a container the folder is a leftover, since
+ * ManorCast and mCast were installed with Docker alone, so a new install never takes up what an old trial left in it.
  * @param homeDir - The home folder.
+ * @param inContainer - Whether this process runs in a container.
  * @param exists - Tells whether a path exists. Defaults to the file system's answer.
  * @returns The data folder to use.
  */
-export function resolveDefaultDataDir(homeDir: string, exists: (target: string) => boolean = fs.existsSync): string {
+export function resolveDefaultDataDir(homeDir: string, inContainer: boolean, exists: (target: string) => boolean = fs.existsSync): string {
 
   const current = path.join(homeDir, DATA_DIR_NAME);
   const legacy = path.join(homeDir, LEGACY_DATA_DIR_NAME);
 
-  if(!exists(current) && exists(legacy)) {
+  if(inContainer && !exists(current) && exists(legacy)) {
 
     return legacy;
   }
@@ -67,9 +69,10 @@ export function resolveDefaultDataDir(homeDir: string, exists: (target: string) 
 
 /**
  * The default data folder for this process's home folder.
+ * @param inContainer - Whether this process runs in a container.
  * @returns The data folder to use.
  */
-export function defaultDataDir(): string {
+export function defaultDataDir(inContainer: boolean): string {
 
-  return resolveDefaultDataDir(os.homedir());
+  return resolveDefaultDataDir(os.homedir(), inContainer);
 }

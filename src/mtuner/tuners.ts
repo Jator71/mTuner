@@ -178,8 +178,8 @@ export interface TunerPoolPorts {
   // Waits the given time.
   readonly delay: (ms: number) => Promise<void>;
 
-  // The platform the pool runs on.
-  readonly platform: NodeJS.Platform;
+  // Why tuners cannot run on this machine, or undefined when they can.
+  readonly unavailableReason: () => string | undefined;
 }
 
 // One tuner's live state.
@@ -290,12 +290,14 @@ export class TunerPool {
       return false;
     }
 
-    if(this.#ports.platform !== "linux") {
+    const reason = this.#ports.unavailableReason();
+
+    if(reason !== undefined) {
 
       if(!this.#warnedUnsupported) {
 
         this.#warnedUnsupported = true;
-        LOG.warn("Dedicated tuners are set, but dedicated-screen tuners run only on Linux (and in the Docker image). Streams use the shared window.");
+        LOG.warn("%s", reason);
       }
 
       return false;

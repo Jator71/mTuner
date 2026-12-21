@@ -31,6 +31,14 @@
 import type { PathHandle } from "./pathHandle.ts";
 import { createDefaultDetectionContext } from "./detection.context.ts";
 
+/* mTuner is not on the npm registry, where the package named prismcast is PrismCast itself. Each release carries its npm package as mtuner.tgz, and this address
+ * always answers the newest release's. --prefer-online has npm ask again rather than install a copy it kept from an earlier release at the same address. npm 12
+ * refuses a package from an address, and an install script, that the command does not allow, and ffmpeg-for-homebridge's script is what downloads FFmpeg. An npm
+ * older than either option ignores it.
+ */
+export const PACKAGE_URL = "https://github.com/Jator71/mTuner/releases/latest/download/mtuner.tgz";
+const PACKAGE_ARGUMENTS = "--prefer-online --allow-remote=root --allow-scripts=ffmpeg-for-homebridge " + PACKAGE_URL;
+
 /**
  * The runtime context detection consumes. Each field is one narrow capability the decision logic depends on - the path of the running module, whether we are
  * inside a Docker container, the ability to run a shell command and read its trimmed stdout, the ability to check that a path exists. Decision logic is a pure
@@ -183,12 +191,12 @@ const NPM_GLOBAL_STRATEGY = {
 
     return ctx.currentFile.isUnder(globalPrefix);
   },
-  upgradeCommand: "npm install -g prismcast@latest",
+  upgradeCommand: "npm install -g " + PACKAGE_ARGUMENTS,
   upgradeable: true
 } as const satisfies InstallStrategy<"npm-global">;
 
 /**
- * npm local strategy. Matched via the "node_modules" + "prismcast" segment chain; the resolver walks the same chain via parentBefore to recover the consumer's
+ * npm local strategy. Matched via the "node_modules" + "mtuner" segment chain; the resolver walks the same chain via parentBefore to recover the consumer's
  * project root (the directory above node_modules) and confirms the manifest is actually there via fileExists. Some unusual layouts have an orphaned node_modules
  * without a manifest, and the upgrade runner needs the right cwd for `npm install`, so we only surface packageDir when we can prove the manifest exists.
  */
@@ -196,10 +204,10 @@ const NPM_LOCAL_STRATEGY = {
 
   displayName: "npm (local)",
   id: "npm-local",
-  matches: (ctx: DetectionContext): boolean => ctx.currentFile.hasSegmentChain("node_modules", "prismcast"),
+  matches: (ctx: DetectionContext): boolean => ctx.currentFile.hasSegmentChain("node_modules", "mtuner"),
   resolve: (ctx: DetectionContext): ResolvableFields => {
 
-    const projectRoot = ctx.currentFile.parentBefore("node_modules", "prismcast");
+    const projectRoot = ctx.currentFile.parentBefore("node_modules", "mtuner");
 
     if(!projectRoot) {
 
@@ -208,7 +216,7 @@ const NPM_LOCAL_STRATEGY = {
 
     return ctx.fileExists(projectRoot.join("package.json")) ? { packageDir: projectRoot.raw } : {};
   },
-  upgradeCommand: "npm install prismcast@latest",
+  upgradeCommand: "npm install " + PACKAGE_ARGUMENTS,
   upgradeable: true
 } as const satisfies InstallStrategy<"npm-local">;
 
@@ -299,7 +307,7 @@ export const UNKNOWN_INSTALL: NonUpgradeableInstallInfo = {
   displayName: "Unknown",
   manualUpgradeMessage: ["Unable to detect installation method. Please upgrade manually:"],
   method: "unknown",
-  upgradeCommand: "npm install -g prismcast@latest",
+  upgradeCommand: "npm install -g " + PACKAGE_ARGUMENTS,
   upgradeable: false
 };
 

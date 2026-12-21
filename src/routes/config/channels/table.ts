@@ -47,6 +47,7 @@ import { readChannelTune } from "../../../config/services/health/sourceHealth.ts
 import { resolveChannelLogo } from "../../../config/channels/logos.ts";
 import { sortMarks } from "../../../config/channels/channelSort.shared.ts";
 import { tagsMatch } from "../../../config/channels/tags.ts";
+import { tunersUnavailableReason } from "../../../mtuner/tunerSupport.ts";
 
 // Optional column definitions for the channels table. These columns can be shown or hidden by the user via the column picker. The order here determines the
 // column order in the table, slotted between Sources and Actions. Every optional column is sortable, so each field is one of the server's sort fields.
@@ -645,19 +646,29 @@ export function generateChannelFieldGroups(idPrefix: string, options: AdvancedFi
   const dedicatedChecked = dedicatedTuner ? " checked" : "";
   const dedicatedModifiedDot = (customized?.has("dedicatedTuner") === true) ? CHANNEL_MODIFIED_DOT : "";
   const dedicatedDefaultAttr = channelDefaultAttribute(defs?.dedicatedTuner);
-  const dedicatedHint = showHints ?
-    "When checked, this channel tries its own dedicated tuner first and uses the shared window when every tuner is busy. Unchecked, it always uses the shared window." :
+
+  // Where tuners cannot run the box is disabled, and since a disabled box posts nothing, a hidden input posts a set choice, which a save then keeps for a
+  // machine that has tuners.
+  const dedicatedUnavailable = tunersUnavailableReason();
+  const dedicatedDisabled = (dedicatedUnavailable === undefined) ? "" : " disabled";
+  const dedicatedHint = showHints ? (dedicatedUnavailable ??
+    "When checked, this channel tries its own dedicated tuner first and uses the shared window when every tuner is busy. Unchecked, it always uses the shared window.") :
     undefined;
+
+  if((dedicatedUnavailable !== undefined) && dedicatedTuner) {
+
+    lineup.push(html("<input type=\"hidden\" name=\"dedicatedTuner\" value=\"true\">"));
+  }
 
   lineup.push(html("<div class=\"form-row form-row-checkbox\">"));
   lineup.push(html("<input type=\"checkbox\" id=\"", escapedPrefix, "-dedicatedTuner\" name=\"dedicatedTuner\" value=\"true\"", dedicatedChecked,
-    dedicatedDefaultAttr, ">"));
+    dedicatedDefaultAttr, dedicatedDisabled, ">"));
   lineup.push(html("<label for=\"", escapedPrefix, "-dedicatedTuner\">", dedicatedModifiedDot, "Use dedicated tuner</label>"));
   lineup.push(html("</div>"));
 
   if(dedicatedHint) {
 
-    lineup.push(html("<div class=\"hint\">", dedicatedHint, "</div>"));
+    lineup.push(html("<div class=\"hint\">", escapeHtml(dedicatedHint), "</div>"));
   }
 
   return { channelNumber, guideTitle, lineup, logoUrl, stationId };

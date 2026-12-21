@@ -110,6 +110,7 @@ export const CONFIG_METADATA: Record<string, SettingMetadata[]> = {
         "dedicated-screen tuners too.",
       envVar: "MTUNER_BROWSER_IDENTITY",
       label: "Browser Identity",
+      lockoutKey: "browserIdentity",
       path: "browser.identity",
       reactivity: "restart",
       type: "string",
@@ -121,6 +122,7 @@ export const CONFIG_METADATA: Record<string, SettingMetadata[]> = {
         "covers tv.verizon.com and its login pages. A tab that opens one of these sites keeps the Windows identity until it closes.",
       envVar: "MTUNER_WINDOWS_IDENTITY_SITES",
       label: "Windows Identity Sites",
+      lockoutKey: "browserIdentity",
       path: "browser.windowsIdentitySites",
       reactivity: "restart",
       type: "string"
@@ -308,6 +310,7 @@ export const CONFIG_METADATA: Record<string, SettingMetadata[]> = {
         "window. When every tuner is busy, a dedicated channel uses the shared window and the log says so.",
       envVar: "MTUNER_DEDICATED_CHANNELS",
       label: "Dedicated-Screen Channels",
+      lockoutKey: "dedicatedTuners",
       path: "playback.dedicatedChannels",
       reactivity: "live",
       type: "string"
@@ -674,6 +677,7 @@ export const CONFIG_METADATA: Record<string, SettingMetadata[]> = {
         "one, and removed tuners stop once their stream ends. Each tuner uses about 0.6-1 GB of memory. Linux and the Docker image only.",
       envVar: "MTUNER_TUNERS",
       label: "Dedicated Tuners",
+      lockoutKey: "dedicatedTuners",
       max: 8,
       min: 0,
       path: "streaming.tuners",

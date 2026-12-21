@@ -131,7 +131,6 @@ function makePorts(overrides: Partial<TunerPoolPorts> = {}): TunerPoolPorts & { 
     launchOptions: () => ({ args: [ "--no-first-run", "--window-size=10,10" ], userDataDir: "/main" }),
     loginStamp: (): number => 1,
     mainBrowser: () => null,
-    platform: "linux",
     profileRoot: () => "/data/tuners",
     seedProfile: (): void => undefined,
     spawnXvfb: (args: string[]): ChildProcess => {
@@ -140,6 +139,7 @@ function makePorts(overrides: Partial<TunerPoolPorts> = {}): TunerPoolPorts & { 
 
       return makeXvfb();
     },
+    unavailableReason: () => undefined,
     xvfbs,
     ...overrides
   };
@@ -191,10 +191,10 @@ describe("xvfbArgsFor and tunerLaunchOptions", () => {
 
 describe("TunerPool", () => {
 
-  test("is off with no tuners, and off (with a fallback) on a platform other than Linux", async () => {
+  test("is off with no tuners, and off (with a fallback) on a machine that cannot run them", async () => {
 
     assert.equal(await new TunerPool(readTunerPoolSettings({}), makePorts()).acquire(SIZE), null);
-    assert.equal(await new TunerPool(readTunerPoolSettings({ MTUNER_TUNERS: "2" }), makePorts({ platform: "darwin" })).acquire(SIZE), null);
+    assert.equal(await new TunerPool(readTunerPoolSettings({ MTUNER_TUNERS: "2" }), makePorts({ unavailableReason: () => "Not on macOS." })).acquire(SIZE), null);
   });
 
   test("starts a tuner on its own display and profile, and reuses it once released", async () => {

@@ -29,7 +29,7 @@ import type { AudioEncoding, AudioPlan } from "./encoder/audio.ts";
 import { CAPTURE_HOST, DOCUMENT_UNREADABLE_REQUEST_MESSAGE, failureText, startedEncoder } from "./contract.ts";
 import type { ClockPair, FirstMedia } from "./clock.ts";
 import type { HardwareSupport, HardwareSupportQuery, RecordingSettings } from "../../protocol.ts";
-import type { RecordingReply, RecordingRequest } from "./contract.ts";
+import type { RecordingReply, RecordingRequest, TabAudioLayout } from "./contract.ts";
 import type { ResolvedVideoEncoderConfig, VideoEncoding } from "./encoder/video.ts";
 import { hardwareCappedCapture, isVideoCaptureSupported, resolveVideoEncoderConfig, startVideoEncoding } from "./encoder/video.ts";
 import { startRawVideo } from "./encoder/rawVideo.ts";
@@ -112,21 +112,23 @@ async function openSocket({ index, port, token }: { index: number; port: string;
  * Resolves a recording's encoders: the video encoder's configuration with the step of the ladder it was accepted at, and beside it the audio plan, which names
  * Chrome's encoder or the host's and so refuses no recording for its audio.
  * @param settings - The recording's settings.
+ * @param audioLayout - The layout the tab's audio arrives in, or null where it was not read.
  * @returns The audio plan, and the video encoder's configuration and its step, the first step of the ladder for the recording's bitrate mode that the platform
  * accepts.
  * @throws When the platform refuses the video encoder's configuration, naming the refused codec.
  */
-async function resolveEncoderConfig(settings: RecordingSettings): Promise<{ audioPlan: AudioPlan; resolved: ResolvedVideoEncoderConfig | null }> {
+async function resolveEncoderConfig(settings: RecordingSettings, audioLayout: TabAudioLayout | null):
+  Promise<{ audioPlan: AudioPlan; resolved: ResolvedVideoEncoderConfig | null }> {
 
   // mTuner: a recording whose host encodes the video configures no video encoder here.
   if(settings.hostVideo !== undefined) {
 
-    return { audioPlan: await resolveAudioPlan(settings.audioBitsPerSecond), resolved: null };
+    return { audioPlan: await resolveAudioPlan(settings.audioBitsPerSecond, audioLayout), resolved: null };
   }
 
   const { maxHeight: height, maxWidth: width } = settings.videoConstraints.mandatory;
   const [ resolved, audioPlan ] = await Promise.all([ resolveVideoEncoderConfig({ bitrate: settings.videoBitsPerSecond, codec: settings.codec,
-    frameRate: settings.frameRate, height, width }, settings.bitrateMode), resolveAudioPlan(settings.audioBitsPerSecond) ]);
+    frameRate: settings.frameRate, height, width }, settings.bitrateMode), resolveAudioPlan(settings.audioBitsPerSecond, audioLayout) ]);
 
   if(!resolved) {
 
@@ -206,7 +208,7 @@ async function start(request: Extract<RecordingRequest, { type: "start" }>): Pro
     socket = opened;
     socket.addEventListener("close", end);
 
-    const { audioPlan, resolved } = await resolveEncoderConfig(request.settings);
+    const { audioPlan, resolved } = await resolveEncoderConfig(request.settings, request.audioLayout);
 
     // An end that arrived while the encoders were being configured has closed the socket, so the recording starts no encoder and asks for no stream.
     // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- the ending sets this flag from its listeners during the await; TS can't track that.

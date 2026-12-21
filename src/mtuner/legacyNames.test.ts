@@ -39,17 +39,22 @@ describe("resolveDefaultDataDir", () => {
 
   test("uses ~/.mtuner on a new install", () => {
 
-    assert.equal(resolveDefaultDataDir(home, () => false), current);
+    assert.equal(resolveDefaultDataDir(home, true, () => false), current);
   });
 
-  test("keeps ~/.manorcast when it is the only data folder", () => {
+  test("keeps ~/.manorcast in a container when it is the only data folder", () => {
 
-    assert.equal(resolveDefaultDataDir(home, (target) => target === legacy), legacy);
+    assert.equal(resolveDefaultDataDir(home, true, (target) => target === legacy), legacy);
+  });
+
+  test("ignores a leftover ~/.manorcast outside a container", () => {
+
+    assert.equal(resolveDefaultDataDir(home, false, (target) => target === legacy), current);
   });
 
   test("prefers ~/.mtuner once it exists", () => {
 
-    assert.equal(resolveDefaultDataDir(home, () => true), current);
-    assert.equal(resolveDefaultDataDir(home, (target) => target === current), current);
+    assert.equal(resolveDefaultDataDir(home, true, () => true), current);
+    assert.equal(resolveDefaultDataDir(home, true, (target) => target === current), current);
   });
 });
