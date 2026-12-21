@@ -15,7 +15,7 @@ import { evaluateStalePages } from "./pageStaleness.ts";
 import { getAllStreams } from "../../streaming/registry.ts";
 import { getBrowserInstance } from "../chrome/browserAccess.ts";
 import { registerConfigChangeHandler } from "../../config/settings/reactivity.ts";
-import { releasePageTuner } from "../../manorcast/pageTuner.ts";
+import { releasePageTuner } from "../../mtuner/pageTuner.ts";
 
 // The identity of the periodic sweep on the stale-page owner's registry.
 const STALE_PAGE_SWEEP_KEY = "sweep";

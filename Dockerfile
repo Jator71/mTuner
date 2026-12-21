@@ -100,7 +100,7 @@ RUN sed -i 's/^Components: main$/Components: main contrib non-free non-free-firm
     vainfo \
     && rm -rf /var/lib/apt/lists/*
 
-# Debian's FFmpeg has the h264_vaapi encoder that the bundled FFmpeg lacks. MANORCAST_VIDEO_ENCODER=vaapi sends captured frames through it so the Intel GPU
+# Debian's FFmpeg has the h264_vaapi encoder that the bundled FFmpeg lacks. MTUNER_VIDEO_ENCODER=vaapi sends captured frames through it so the Intel GPU
 # encodes the video even where Chrome's own VA-API encoder never starts.
 RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg \
     && rm -rf /var/lib/apt/lists/*
@@ -140,7 +140,8 @@ ENV DISABLE_ZINK=false
 ENV DISABLE_DRI3=false
 
 # Data persistence. Mount a volume at the data directory to preserve configuration, Chrome profile, and logs across container recreations:
-#   docker run -v manorcast-data:/root/.manorcast ...
+#   docker run -v mtuner-data:/root/.mtuner ...
+# A volume from before 0.3.10 mounted at /root/.manorcast still works: mTuner uses it when /root/.mtuner doesn't exist.
 # Custom directories are supported via PRISMCAST_DATA_DIR, PRISMCAST_CHROME_DATA_DIR, and PRISMCAST_LOG_FILE environment variables.
 
 # Expose the TCP ports the container serves.

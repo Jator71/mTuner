@@ -21,8 +21,8 @@ import { systemClock } from "homebridge-plugin-utils";
  *    over two seconds. 55 fps or more is recorded as 60, anything else as 30. Streaming players start on a lower rung of their ladder and climb over the first
  *    minute, and on some services the lower rungs are 30 fps while the top one is 60, so the 90-second reading decides: the 5-second one only fills in a source
  *    never measured, or raises one, and never lowers a rate learned earlier.
- * 3. What was learned is kept in manorcast-frame-rates.json in the data folder, keyed by the channel source (for example "espn-yttv"). Delete the file to start
- *    over.
+ * 3. What was learned is kept in mtuner-frame-rates.json in the data folder, keyed by the channel source (for example "espn-yttv"). Delete the file to start
+ *    over. An install from before 0.3.10 kept it in manorcast-frame-rates.json, which is read until the first write.
  */
 
 export const BASE_FRAME_RATE = 30;
@@ -32,7 +32,8 @@ export const HIGH_FRAME_RATE_THRESHOLD = 55;
 // Readings outside this range are not video frame rates (a stalled player, or a seek between the readings), so they teach nothing.
 const MEASURABLE = { max: 120, min: 15 } as const;
 
-const STORE_FILE = "manorcast-frame-rates.json";
+const STORE_FILE = "mtuner-frame-rates.json";
+const LEGACY_STORE_FILE = "manorcast-frame-rates.json";
 const MEASUREMENT_DELAYS_MS = [ 5000, 90000 ] as const;
 const MEASUREMENT_WINDOW_MS = 2000;
 
@@ -146,7 +147,22 @@ export interface FrameRateStorePorts {
 
 const defaultStorePorts: FrameRateStorePorts = {
 
-  read: (): string => readFileSync(path.join(getDataDir(), STORE_FILE), "utf8"),
+  // An install from before 0.3.10 has only the old file, which is read until the first write saves the rates under the new name.
+  read: (): string => {
+
+    try {
+
+      return readFileSync(path.join(getDataDir(), STORE_FILE), "utf8");
+    } catch(error) {
+
+      if((error as NodeJS.ErrnoException).code !== "ENOENT") {
+
+        throw error;
+      }
+
+      return readFileSync(path.join(getDataDir(), LEGACY_STORE_FILE), "utf8");
+    }
+  },
   write: (contents: string): void => {
 
     const target = path.join(getDataDir(), STORE_FILE);

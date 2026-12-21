@@ -10,7 +10,7 @@ import { getNestedValue, sameSettingValue, setNestedValue } from "./userConfig.s
 import { CAPTURE_BASELINE_CODEC } from "../../types/index.ts";
 import type { CliOverrides } from "./configuration.ts";
 import { DEFAULT_PRESET } from "./presets.ts";
-import { DEFAULT_WINDOWS_IDENTITY_SITES } from "../../manorcast/identityModes.ts";
+import { DEFAULT_WINDOWS_IDENTITY_SITES } from "../../mtuner/identityModes.ts";
 import { PROCESS_FIELDS } from "./processFields.ts";
 import type { SettingMetadata } from "./settingsCatalog.ts";
 import type { UserConfig } from "./store/configFile.ts";

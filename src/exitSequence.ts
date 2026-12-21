@@ -10,7 +10,7 @@ import type { Nullable } from "./types/index.ts";
 import type { ResumeStreamData } from "./streaming/packaging/hlsResume.ts";
 import type { Server } from "node:http";
 import type { StreamRegistryEntry } from "./streaming/registry.ts";
-import { closeTunersAndBrowser } from "./manorcast/tunerPool.ts";
+import { closeTunersAndBrowser } from "./mtuner/tunerPool.ts";
 import { flushHealthStateNow } from "./config/services/health/healthFile.ts";
 import { releaseInstanceSlot } from "./instanceSlot.ts";
 import { saveResumeState } from "./streaming/packaging/hlsResume.ts";

@@ -939,7 +939,7 @@ describe("settings/backup: exportConfig / exportChannels", () => {
 
   test("exportConfig GETs /config/export and triggers a synthetic download anchor click", async () => {
 
-    /* The export path constructs an <a download="prismcast-config.json"> via createObjectURL, appends, clicks, and removes. happy-dom's createObjectURL returns a
+    /* The export path constructs an <a download="mtuner-config.json"> via createObjectURL, appends, clicks, and removes. happy-dom's createObjectURL returns a
      * blob: URL string; we capture the constructed anchor's attributes by spying on appendChild.
      */
     await using ctx = await openLandingPage();
@@ -972,7 +972,7 @@ describe("settings/backup: exportConfig / exportChannels", () => {
     const anchorClicks = ctx.evaluateJson("window.harnessAnchorClicks") as { download: string; hasHref: boolean }[];
 
     assert.equal(anchorClicks.length, 1, "exportConfig must construct exactly one download anchor");
-    assert.equal(anchorClicks[0]!.download, "prismcast-config.json", "download attribute must use the canonical filename");
+    assert.equal(anchorClicks[0]!.download, "mtuner-config.json", "download attribute must use the canonical filename");
     assert.equal(anchorClicks[0]!.hasHref, true, "anchor must have an href set (the createObjectURL blob URL)");
   });
 
@@ -1003,7 +1003,7 @@ describe("settings/backup: exportConfig / exportChannels", () => {
 
     const anchorClicks = ctx.evaluateJson("window.harnessAnchorClicks") as { download: string }[];
 
-    assert.equal(anchorClicks[0]!.download, "prismcast-channels.json");
+    assert.equal(anchorClicks[0]!.download, "mtuner-channels.json");
   });
 
   test("exportConfig surfaces fetch failures via an error toast", async () => {

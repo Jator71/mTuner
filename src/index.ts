@@ -12,6 +12,7 @@ import { LOG, formatError, getPackageVersion, initDebugFilter, isGracefulShutdow
 import { getDebugEnv, getStartupLogFilePath, initializeDataDir } from "./config/paths.ts";
 import { handleStartupFailure, startServer } from "./app.ts";
 import { renderEnvironmentVariables, renderUsage } from "./cliHelp.ts";
+import { adoptLegacyEnv } from "./mtuner/legacyNames.ts";
 import { flushLogBufferSync } from "./utils/logging/fileLogger.ts";
 import { getEnvOverrideValue } from "./config/settings/userConfig.ts";
 import { handleServiceCommand } from "./service/index.ts";
@@ -169,6 +170,9 @@ function parseArgs(): ParsedArgs {
 
 const rawArgs = process.argv.slice(2);
 const subcommand = rawArgs[0];
+
+// mTuner: a stack or service written for ManorCast or mCast names its settings MANORCAST_*. Each is read under its MTUNER_* name from here on.
+adoptLegacyEnv();
 
 // Initialize the data directory early so that all code paths (server and service subcommands) can resolve paths. For service subcommands, only the env var and
 // default are available since --data-dir is a server flag. For the server path, parseArgs() may override this with a CLI flag.

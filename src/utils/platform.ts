@@ -133,13 +133,13 @@ export function isRunningAsService(): boolean {
 }
 
 /**
- * mTuner: checks whether something starts mTuner again when it exits: the service layer, or the Docker image's entrypoint, which sets MANORCAST_SUPERVISED and
+ * mTuner: checks whether something starts mTuner again when it exits: the service layer, or the Docker image's entrypoint, which sets MTUNER_SUPERVISED and
  * relaunches mTuner whenever it exits on its own rather than for a container stop. A restart from the page needs one or the other.
  * @returns True when an exit is followed by a fresh start.
  */
 export function canRestartItself(): boolean {
 
-  return isRunningAsService() || (process.env["MANORCAST_SUPERVISED"] === "1");
+  return isRunningAsService() || (process.env["MTUNER_SUPERVISED"] === "1");
 }
 
 /**

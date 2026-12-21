@@ -44,7 +44,7 @@ Then:
 
 1. Open `http://<your-server>:3222` for the mTuner web interface.
 2. Open `http://<your-server>:6080/vnc.html` to see the container's Chrome and log in to your streaming services once. The logins are kept in the
-   `manorcast-data` volume (it keeps its ManorCast-era name so existing installs keep their data).
+   `mtuner-data` volume.
 3. In mTuner, pick your services under **Channels → Services**.
 4. Add mTuner to your player:
    - **Channels DVR:** Settings → Add Source → Custom Channels, Stream Format **HLS**, URL `http://<your-server>:3222/playlist`.
@@ -61,6 +61,23 @@ To update: `docker compose pull && docker compose up -d` in the same folder. You
 
 To build the image yourself instead of pulling it: `docker build -t mtuner:local .` from a clone of this repository, and set `image: mtuner:local`
 in `docker-compose.yml`.
+
+## Moving from 0.3.9 or earlier
+
+0.3.10 renamed the last ManorCast-era names to mTuner's. **Nothing needs to change in an existing stack or compose file:** mTuner reads the old
+names too.
+
+| Before 0.3.10 | From 0.3.10 | What happens to an existing install |
+| --- | --- | --- |
+| data folder `~/.manorcast` (`/root/.manorcast` in the container) | `~/.mtuner` (`/root/.mtuner`) | when only the old folder exists, mTuner keeps using it, unmoved |
+| `manorcast-data` volume in `docker-compose.yml` | `mtuner-data` | keep your `manorcast-data:/root/.manorcast` line and its entry under `volumes:` |
+| `MTUNER_*` environment variables | `MTUNER_*` | each `MTUNER_*` variable is read as its `MTUNER_*` name; one set under both names takes the `MTUNER_*` value |
+| `manorcast-frame-rates.json` in the data folder | `mtuner-frame-rates.json` | read until the first new frame rate is saved under the new name |
+| exports `prismcast-channels.json`, `prismcast-config.json`, `prismcast-service-pack.json` | `mtuner-channels.json`, `mtuner-config.json`, `mtuner-service-pack.json` | files exported before still import, whatever their name |
+| macOS service label `com.github.jator71.manorcast` | `com.github.jator71.mtuner` | run `mtuner service uninstall` before upgrading and `mtuner service install` after |
+
+To move to the new names, rename the variables in your stack from `MTUNER_` to `MTUNER_`, and point the volume line at `/root/.mtuner` instead of
+`/root/.manorcast` (the host folder or volume stays the same, so the data comes along).
 
 ## Moving from mCast
 
@@ -100,17 +117,17 @@ To publish a release: set `version` in `package.json`, add its entry at the top 
 | --- | --- | --- |
 | Name in the web interface, CLI and HDHomeRun tuner | PrismCast | mTuner |
 | CLI command | `prismcast` | `mtuner` (the old `mcast` and `manorcast` names still work) |
-| Data folder | `~/.prismcast` | `~/.manorcast` (`/root/.manorcast` in the container) |
+| Data folder | `~/.prismcast` | `~/.mtuner` (`/root/.mtuner` in the container), or `~/.manorcast` on an install from before 0.3.10 |
 | Docker image | `ghcr.io/hjdhjd/prismcast` (installs from npm) | `ghcr.io/jator71/mtuner` (built from this repository) |
 | Update check | new PrismCast release on npm | new mTuner release on GitHub |
 | MPEG-TS playlist | MPEG-TS only through the HDHomeRun tuner | also `GET /playlist/mpegts`: the same playlist and query parameters as `/playlist`, with each channel at `/stream/<channel>` |
 | Logo | the PrismCast prism | a TV with a live broadcast on screen, and the mTuner wordmark |
-| Capture screen | every stream is a tab in one shared Chrome window | optional dedicated screen per tuner (`MANORCAST_TUNERS`), see below |
+| Capture screen | every stream is a tab in one shared Chrome window | optional dedicated screen per tuner (`MTUNER_TUNERS`), see below |
 | Frame rate | one setting for every channel | each channel's source rate is learned, and the channel captures at 30 or 60 fps to match |
-| Browser identity | Chrome's own (Linux in Docker) | Windows Chrome on sites that need it (`MANORCAST_BROWSER_IDENTITY`), see below |
+| Browser identity | Chrome's own (Linux in Docker) | Windows Chrome on sites that need it (`MTUNER_BROWSER_IDENTITY`), see below |
 | Guide data | Gracenote station IDs for Channels DVR | also imported XMLTV, merged and served at `GET /epg.xml`, see below |
 
-Environment variables keep their `PRISMCAST_` names (`PRISMCAST_DATA_DIR` and so on), and many log lines and help pages still say PrismCast. That is on
+mTuner's own environment variables are named `MTUNER_*`. PrismCast's keep their `PRISMCAST_` names (`PRISMCAST_DATA_DIR` and so on), and many log lines and help pages still say PrismCast. That is on
 purpose: it keeps merges from PrismCast small.
 
 ## Philo
@@ -122,7 +139,7 @@ each channel by its link, and jumps to the live point, since Philo otherwise sta
 
 ## Dedicated-screen tuners
 
-Set `MANORCAST_TUNERS` in `.env` to the number of streams you want to capture on dedicated screens (1 to 8, default 0 = off). Each tuner gets:
+Set `MTUNER_TUNERS` in `.env` to the number of streams you want to capture on dedicated screens (1 to 8, default 0 = off). Each tuner gets:
 
 - its own virtual display (Xvfb `:70`, `:71` and so on), sized exactly to the quality preset;
 - its own Chrome, with the capture extension and a profile in `tuners/tuner-N` inside the data folder;
@@ -137,13 +154,13 @@ pool. Tuners start on first use and stay warm for the next stream. Linux only (t
 to ask, which add together:
 
 - Check **Use dedicated tuner** in the channel's edit dialog (Channels tab, edit the channel). It is kept in channel export and import.
-- List channel keys in **Settings → Dedicated-screen tuners → Dedicated-Screen Channels** (or `MANORCAST_DEDICATED_CHANNELS`), comma-separated, where
+- List channel keys in **Settings → Dedicated-screen tuners → Dedicated-Screen Channels** (or `MTUNER_DEDICATED_CHANNELS`), comma-separated, where
   `*` matches anything: `espn*` covers ESPN, ESPN2, ESPNU, ESPNews, ACC Network (`espnacc`) and SEC Network (`espnsec`). A channel's key is shown in its
   row on the Channels tab.
 
 When every tuner is busy, a dedicated channel uses the shared window and the log says so.
 
-Each tuner Chrome uses roughly 300 to 500 MB of memory, so size `MANORCAST_TUNERS` to your machine. The noVNC page shows the main Chrome only: log in there.
+Each tuner Chrome uses roughly 300 to 500 MB of memory, so size `MTUNER_TUNERS` to your machine. The noVNC page shows the main Chrome only: log in there.
 
 ## Browser identity
 
@@ -152,9 +169,9 @@ Chrome (noVNC too) and works from a Windows PC. mTuner can make its Chrome prese
 User-Agent string, the `Sec-CH-UA-Platform` client hints, `navigator.userAgentData` and `navigator.platform`, all at the real Chrome version. It applies to
 the main Chrome and to every dedicated-screen tuner.
 
-Set it in **Settings → Chrome → Browser Identity** (or `MANORCAST_BROWSER_IDENTITY`):
+Set it in **Settings → Chrome → Browser Identity** (or `MTUNER_BROWSER_IDENTITY`):
 
-- **auto** (the default): Windows only on the sites in **Windows Identity Sites** (`MANORCAST_WINDOWS_IDENTITY_SITES`, default `verizon.com`, which
+- **auto** (the default): Windows only on the sites in **Windows Identity Sites** (`MTUNER_WINDOWS_IDENTITY_SITES`, default `verizon.com`, which
   covers `tv.verizon.com` and Verizon's login pages), Chrome's own identity everywhere else. Add a domain there if another service stalls the same way.
   A tab that opens one of those sites keeps the Windows identity until it closes.
 - **windows**: Windows on every site.
@@ -183,7 +200,7 @@ Settings are in `guide.json` in the data folder, and each source's last download
 
 ## Adaptive frame rate
 
-mTuner measures each channel's source video 5 and 90 seconds into a stream, and remembers the result in `manorcast-frame-rates.json` in the data folder.
+mTuner measures each channel's source video 5 and 90 seconds into a stream, and remembers the result in `mtuner-frame-rates.json` in the data folder.
 The next time the channel plays, it captures at 60 fps if the source runs at 55 fps or more, and at 30 fps otherwise, never above the frame rate set in
 mTuner's settings. A channel that hasn't been measured yet uses the setting.
 

@@ -3,7 +3,7 @@
  * failover.ts: The mid-stream failover of a stream to its channel's next source.
  */
 
-import { readPageTuner } from "../../manorcast/pageTuner.ts";
+import { readPageTuner } from "../../mtuner/pageTuner.ts";
 import type { AttemptEnd, SourceOwner, TuneAttempt, WalkStop } from "./attempt.ts";
 import type { FixableEnding, StreamEndKind } from "../recovery/monitor/endings.ts";
 import { LOG, extractDomain } from "../../utils/index.ts";

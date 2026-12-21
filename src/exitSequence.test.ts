@@ -27,7 +27,7 @@ import type { ResolvedEncoder } from "./capture/index.ts";
 import type { ResumeStreamData } from "./streaming/packaging/hlsResume.ts";
 import type { Server } from "node:http";
 import assert from "node:assert/strict";
-import { closeTunersAndBrowser } from "./manorcast/tunerPool.ts";
+import { closeTunersAndBrowser } from "./mtuner/tunerPool.ts";
 import { createServer } from "node:http";
 import { flushHealthStateNow } from "./config/services/health/healthFile.ts";
 import { getAllStreams } from "./streaming/registry.ts";

@@ -14,7 +14,7 @@ import { CAPTURE_BASELINE_CODEC } from "../../types/index.ts";
 import type { GpuCapabilities } from "./gpuCapabilities.ts";
 import type { Platform } from "../../utils/index.ts";
 import { createPlainPage } from "../window/sharedWindow.ts";
-import { describeHostVideoEncoder, readVideoEncoderChoice } from "../../manorcast/videoEncoder.ts";
+import { describeHostVideoEncoder, readVideoEncoderChoice } from "../../mtuner/videoEncoder.ts";
 import { setGpuCapabilities } from "./gpuCapabilities.ts";
 
 /**
@@ -296,7 +296,7 @@ export async function detectBrowserCapabilities(browser: Browser): Promise<void>
 
         // mTuner: when Chrome's GPU report alone named H.264, the capture extension is asked too, because the GPU report can name a codec that the WebCodecs
         // encoder, the one captures run on, still refuses in hardware. The answer only draws a warning, so a capture's own marker stays the final word.
-        // mTuner: when the host encodes the video with FFmpeg (MANORCAST_VIDEO_ENCODER), Chrome's encoder is never used, so its answer would only mislead.
+        // mTuner: when the host encodes the video with FFmpeg (MTUNER_VIDEO_ENCODER), Chrome's encoder is never used, so its answer would only mislead.
         const hostVideo = describeHostVideoEncoder(readVideoEncoderChoice());
 
         if(hostVideo) {
@@ -317,7 +317,7 @@ export async function detectBrowserCapabilities(browser: Browser): Promise<void>
               // mTuner: an info line, not a warning. Chrome's CPU encoder is the recommended default: on an Intel host it holds three 720p60 streams where
               // the GPU path, which has Chrome copy every frame out uncompressed, collapses at three.
               LOG.info("Capture video is encoded by Chrome on the CPU, since Chrome's WebCodecs encoder does not use the GPU on %s. That is the recommended " +
-                "setup for several streams. MANORCAST_VIDEO_ENCODER=vaapi moves the encode to the GPU through FFmpeg, which suits one or two streams.", renderer);
+                "setup for several streams. MTUNER_VIDEO_ENCODER=vaapi moves the encode to the GPU through FFmpeg, which suits one or two streams.", renderer);
             }
           } catch(error) {
 
