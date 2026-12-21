@@ -173,6 +173,11 @@ describe("xvfbArgsFor and tunerLaunchOptions", () => {
     assert.deepEqual(args.slice(-2), [ "-vfbdevice", "/dev/dri/renderD128" ]);
   });
 
+  test("the screen does not reset when its last client disconnects, which the GPU-backed Xvfb does not survive", () => {
+
+    assert.ok(xvfbArgsFor(70, { height: 720, width: 1280 }).includes("-noreset"));
+  });
+
   test("the tuner's Chrome uses its own profile and display, with its window at 0,0 at the capture size", () => {
 
     const options = tunerLaunchOptions({ args: [ "--no-first-run", "--window-size=10,10" ], userDataDir: "/main" }, 70, { height: 1080, width: 1920 },

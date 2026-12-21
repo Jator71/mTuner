@@ -88,6 +88,9 @@ export function clampTunerCount(count: number): number {
 /**
  * The Xvfb command line for a tuner: a screen one pixel wider and taller than the capture. With no window manager, Chrome shrinks a window that exactly fills
  * the screen by a pixel each way, which would resample every frame; a w x h window on a (w+1) x (h+1) screen keeps its exact w x h viewport at 0,0.
+ *
+ * -noreset keeps the server from resetting when its last client disconnects. The GPU-backed Xvfb (-vfbdevice) aborts on that reset, so without it the screen
+ * died as soon as the readiness check (or Chrome's first try) let go, and Chrome found no X server. The main display has always run with -noreset.
  * @param display - The display number.
  * @param size - The capture size.
  * @param extra - Extra Xvfb arguments.
@@ -96,7 +99,7 @@ export function clampTunerCount(count: number): number {
 export function xvfbArgsFor(display: number, size: PixelSize, extra: readonly string[] = []): string[] {
 
   return [ ":" + String(display), "-screen", "0", String(size.width + 1) + "x" + String(size.height + 1) + "x24", "-dpi", "96", "-nolisten", "tcp", "-ac",
-    "+extension", "GLX", "+extension", "RANDR", "+extension", "RENDER", ...extra ];
+    "-noreset", "+extension", "GLX", "+extension", "RANDR", "+extension", "RENDER", ...extra ];
 }
 
 /**
