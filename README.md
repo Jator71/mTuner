@@ -81,7 +81,7 @@ Then add it to your player with the addresses in step 4 of the Docker install, u
 
 - **Dedicated tuners** aren't available on Windows yet, so their settings are greyed out and every stream uses the shared Chrome window.
 - The PC has to stay on, awake and logged in, with a monitor (or a virtual display driver or HDMI dummy plug).
-- Settings, channels and logins are in `%USERPROFILE%\.mtuner`, or `%USERPROFILE%\.manorcast` if only that older folder exists.
+- Settings, channels and logins are in `%USERPROFILE%\.mtuner`. A `.manorcast` folder left over from an older version is ignored.
 - To update: **Upgrade** on the Dashboard, or `mtuner upgrade`. To remove: `mtuner service uninstall`, then `npm uninstall -g mtuner`.
 
 The same command installs mTuner on macOS and Linux with Node.js. On Linux, dedicated tuners work once Xvfb is installed.
@@ -93,7 +93,7 @@ names too.
 
 | Before 0.3.10 | From 0.3.10 | What happens to an existing install |
 | --- | --- | --- |
-| data folder `~/.manorcast` (`/root/.manorcast` in the container) | `~/.mtuner` (`/root/.mtuner`) | when only the old folder exists, mTuner keeps using it, unmoved |
+| data folder `~/.manorcast` (`/root/.manorcast` in the container) | `~/.mtuner` (`/root/.mtuner`) | in Docker, when only the old folder exists, mTuner keeps using it, unmoved; elsewhere it is ignored |
 | `manorcast-data` volume in `docker-compose.yml` | `mtuner-data` | keep your `manorcast-data:/root/.manorcast` line and its entry under `volumes:` |
 | `MTUNER_*` environment variables | `MTUNER_*` | each `MTUNER_*` variable is read as its `MTUNER_*` name; one set under both names takes the `MTUNER_*` value |
 | `manorcast-frame-rates.json` in the data folder | `mtuner-frame-rates.json` | read until the first new frame rate is saved under the new name |
@@ -142,7 +142,7 @@ and attaches the npm package, `mtuner.tgz`, to the release.
 | --- | --- | --- |
 | Name in the web interface, CLI and HDHomeRun tuner | PrismCast | mTuner |
 | CLI command | `prismcast` | `mtuner` (the old `mcast` and `manorcast` names still work) |
-| Data folder | `~/.prismcast` | `~/.mtuner` (`/root/.mtuner` in the container), or `~/.manorcast` on an install from before 0.3.10 |
+| Data folder | `~/.prismcast` | `~/.mtuner` (`/root/.mtuner` in the container), or `/root/.manorcast` in a container from before 0.3.10 |
 | Docker image | `ghcr.io/hjdhjd/prismcast` (installs from npm) | `ghcr.io/jator71/mtuner` (built from this repository) |
 | Update check | new PrismCast release on npm | new mTuner release on GitHub |
 | MPEG-TS playlist | MPEG-TS only through the HDHomeRun tuner | also `GET /playlist/mpegts`: the same playlist and query parameters as `/playlist`, with each channel at `/stream/<channel>` |

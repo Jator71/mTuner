@@ -9,7 +9,7 @@ import { SERVICE_ID } from "../identity.ts";
 import { defaultDataDir } from "../mtuner/legacyNames.ts";
 import { formatError } from "../utils/errors/errors.ts";
 import fs from "node:fs";
-import { getPlatform } from "../utils/platform.ts";
+import { getPlatform, isRunningInContainer } from "../utils/platform.ts";
 import os from "node:os";
 import path from "node:path";
 
@@ -49,7 +49,7 @@ export interface BootstrapEnvVar {
  */
 export const DATA_DIR_VARIABLE: BootstrapEnvVar = {
 
-  defaultLabel: "~/.mtuner (or ~/.manorcast when only that exists)",
+  defaultLabel: "~/.mtuner",
   description: "Data directory path, which must be an absolute path.",
   name: "PRISMCAST_DATA_DIR"
 };
@@ -82,8 +82,8 @@ export function resolveDataDir(env: Readonly<Record<string, string | undefined>>
     return envDataDir;
   }
 
-  // mTuner: ~/.mtuner, or the ~/.manorcast an install from before 0.3.10 already has.
-  return defaultDataDir();
+  // mTuner: ~/.mtuner, or in a container the ~/.manorcast a stack from before 0.3.10 mounts.
+  return defaultDataDir(isRunningInContainer());
 }
 
 /**

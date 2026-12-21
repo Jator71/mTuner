@@ -9,6 +9,7 @@ entries below the mTuner, mCast and ManorCast ones are HJD's, for the PrismCast 
   * New: **mTuner runs on Windows without Docker**, and as a Node.js install on macOS and Linux. Each release now carries an npm package, and one command installs it. See **Install on Windows** in the README. It uses the machine's own Google Chrome and graphics chip, and `mtuner service install` starts it when you log in.
   * Change: **dedicated tuners are greyed out where they can't run**, with the reason beside them: **Dedicated Tuners** and **Dedicated-Screen Channels** in Settings, and **Use dedicated tuner** on a channel. That is Windows, macOS, and a Linux machine without Xvfb. A choice brought over from a machine that has tuners is kept, and the Dashboard shows no tuner count.
   * Change: **Browser Identity** and **Windows Identity Sites** are greyed out on Windows, where Chrome already is Windows Chrome.
+  * Change: outside Docker, mTuner always keeps its data in `~/.mtuner`. A `~/.manorcast` folder left over from an older version is ignored, so a new install starts fresh. In Docker, a stack that still mounts `/root/.manorcast` keeps its data as before.
   * Fix: capture failed on Windows with "Input audio buffer is incompatible with codec parameters" when the computer's sound output isn't 48 kHz stereo, or it has none. FFmpeg now encodes the audio then.
   * Fix: `mtuner upgrade`, and **Upgrade** on the page, would have installed PrismCast on a Node.js install. They now install mTuner's own newest release.
 
