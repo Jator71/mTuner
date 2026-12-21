@@ -68,8 +68,8 @@ export function referencePieces(): Readonly<Record<HelpPiecesOf<"reference">, He
 
     "backup-contents": {
 
-      body: html("<p>mTuner keeps its settings, channels and logins in one folder, its data folder...<code>.prismcast</code> in your home folder unless you ",
-        "chose another place for it. With Docker, it's the container's volume.</p>",
+      body: html("<p>mTuner keeps its settings, channels and logins in one folder, its data folder...<code>.mtuner</code> in your home folder ",
+        "(<code>.manorcast</code> on an install from before 0.3.10) unless you chose another place for it. With Docker, it's the container's volume.</p>",
         table([ "In the data folder", "What it holds", "Comes along in" ], [
           [ html("<code>config.json</code>"), html("Your settings, plus your list of services with its anchors, the automatic login switches, the predefined ",
             "channels you turned off, and the table's columns and sort"), html("<strong>Download Settings</strong>") ],

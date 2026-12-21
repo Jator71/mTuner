@@ -194,16 +194,16 @@ function exportPhiloLineup(): Nullable<PersistedLineupChannel[]> {
  */
 export function preparePhiloDocument(): void {
 
-  if((window.top !== window) || !/(^|\.)philo\.com$/i.test(location.hostname) || window.__manorcastPhiloPrepared) {
+  if((window.top !== window) || !/(^|\.)philo\.com$/i.test(location.hostname) || window.__mtunerPhiloPrepared) {
 
     return;
   }
 
-  window.__manorcastPhiloPrepared = true;
+  window.__mtunerPhiloPrepared = true;
 
   const pageFetch = window.fetch.bind(window);
 
-  window.__manorcastPhiloFetch = pageFetch;
+  window.__mtunerPhiloFetch = pageFetch;
 
   window.fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
 
@@ -220,7 +220,7 @@ export function preparePhiloDocument(): void {
 
           if((op.operationName === "page") && (op.variables?.pageType === "GUIDE")) {
 
-            window.__manorcastPhiloGuideOp = op;
+            window.__mtunerPhiloGuideOp = op;
           }
         }
       }
@@ -286,7 +286,7 @@ export function preparePhiloDocument(): void {
  */
 export async function readPhiloLineup(): Promise<Nullable<PhiloLineupRead>> {
 
-  const op = window.__manorcastPhiloGuideOp as Nullable<{ variables?: Record<string, unknown> }> | undefined;
+  const op = window.__mtunerPhiloGuideOp as Nullable<{ variables?: Record<string, unknown> }> | undefined;
 
   if(!op) {
 
@@ -296,7 +296,7 @@ export async function readPhiloLineup(): Promise<Nullable<PhiloLineupRead>> {
   interface GuideEdge { node?: { channel?: { channelId?: unknown; displayName?: unknown } } }
   interface GuideReply { data?: { page?: { groups?: { edges?: GuideEdge[]; pageInfo?: { endCursor?: unknown; hasNextPage?: unknown } } } } }
 
-  const send = window.__manorcastPhiloFetch ?? window.fetch.bind(window);
+  const send = window.__mtunerPhiloFetch ?? window.fetch.bind(window);
   const rows: PhiloLineupRow[] = [];
   const seen = new Set<string>();
 

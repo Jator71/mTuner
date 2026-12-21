@@ -35,17 +35,17 @@ fi
 
 # mTuner: Chrome cannot read a refresh rate from the Xvfb display, so it paces its compositor from a guess and the page's player drops 15-30% of a 60 fps
 # source's frames before the capture ever sees them. Turning off vsync and the frame rate limit lets every decoded frame through (measured on an Intel host:
-# 0-1% dropped, captures at 59-60 fps). MANORCAST_CHROME_VSYNC=on restores Chrome's own pacing.
+# 0-1% dropped, captures at 59-60 fps). MTUNER_CHROME_VSYNC=on restores Chrome's own pacing.
 pacing=("--disable-gpu-vsync" "--disable-frame-rate-limit")
 
-if [ "${MANORCAST_CHROME_VSYNC:-}" = "on" ]; then
+if [ "${MTUNER_CHROME_VSYNC:-}" = "on" ]; then
   pacing=()
 fi
 
-# mTuner: MANORCAST_CHROME_GL sets Chrome's GL switches (for example "--use-gl=angle --use-angle=gl-egl"), and MANORCAST_CHROME_FLAGS appends extra switches, so
+# mTuner: MTUNER_CHROME_GL sets Chrome's GL switches (for example "--use-gl=angle --use-angle=gl-egl"), and MTUNER_CHROME_FLAGS appends extra switches, so
 # a Chrome experiment can be tried by editing the stack instead of waiting for a build. Neither is set by default.
-read -r -a gl <<< "${MANORCAST_CHROME_GL:-}"
-read -r -a extra <<< "${MANORCAST_CHROME_FLAGS:-}"
+read -r -a gl <<< "${MTUNER_CHROME_GL:-}"
+read -r -a extra <<< "${MTUNER_CHROME_FLAGS:-}"
 
 exec /usr/bin/google-chrome-stable --no-sandbox --disable-setuid-sandbox --disable-gpu-sandbox --ignore-gpu-blocklist "${pacing[@]}" "${gl[@]}" "--enable-features=${features}" \
   "${window[@]}" "${extra[@]}" "${args[@]}"

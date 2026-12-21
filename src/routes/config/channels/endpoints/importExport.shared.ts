@@ -8,7 +8,7 @@
 /**
  * The name of the channels export's file, which the export route's answer names as its attachment and the page's Download Channels saves the file under.
  */
-export const CHANNELS_EXPORT_FILE_NAME = "prismcast-channels.json";
+export const CHANNELS_EXPORT_FILE_NAME = "mtuner-channels.json";
 
 /**
  * What an M3U import does with a channel the store already holds: replace it with the playlist's, or skip it and keep the stored one.

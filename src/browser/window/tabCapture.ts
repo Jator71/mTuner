@@ -18,7 +18,7 @@
  */
 
 import type { HostVideoChild, HostVideoSpawn } from "../../capture/index.ts";
-import { readVideoEncoderChoice, spawnHostVideoEncoder } from "../../manorcast/videoEncoder.ts";
+import { readVideoEncoderChoice, spawnHostVideoEncoder } from "../../mtuner/videoEncoder.ts";
 import type { CaptureStream, HostAudioChild, HostAudioSpawn, HostAudioSpawnOptions, RecordingSettings } from "../../capture/index.ts";
 import { LOG, formatError, formatProseDuration, resolveFFmpegPath, spawnAacEncoder, startTimer } from "../../utils/index.ts";
 import { getCaptureExtension, startTabCapture } from "../../capture/index.ts";

@@ -11,15 +11,15 @@ import type { StreamStatus, SystemStatus } from "../../../streaming/statusEmitte
 import { TUNERS_PLACE, TUNERS_TOTAL_ATTRIBUTE, countBusyTuners, renderTunerCount } from "./tuners.shared.ts";
 import { escapeHtml, html, joinMarkup } from "../../../utils/index.ts";
 import { CONFIG } from "../../../config/settings/configuration.ts";
-import { GUIDE_XMLTV_PATH } from "../../../manorcast/guide/guide.shared.ts";
+import { GUIDE_XMLTV_PATH } from "../../../mtuner/guide/guide.shared.ts";
 import type { LoginAlertView } from "../loginAlert.shared.ts";
 import { MPEGTS_PLAYLIST_PATH } from "../../endpoints/playlist.ts";
 import type { Markup } from "../../../utils/index.ts";
 import type { OverviewFacts } from "./overviewFacts.shared.ts";
 import type { OverviewView } from "./overview.shared.ts";
 import type { TuneHistoryEntry } from "../../../streaming/tuneHistory.shared.ts";
-import { clampTunerCount } from "../../../manorcast/tuners.ts";
-import { hasGuideSources } from "../../../manorcast/guide/guide.ts";
+import { clampTunerCount } from "../../../mtuner/tuners.ts";
+import { hasGuideSources } from "../../../mtuner/guide/guide.ts";
 import { helpAddress } from "../tabGroups.shared.ts";
 import { systemClock } from "homebridge-plugin-utils";
 

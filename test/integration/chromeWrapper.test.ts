@@ -69,8 +69,8 @@ test("Docker Chrome wrapper takes its GL backend and extra switches from the env
   try {
 
     const wrapper = writeWrapper(directory);
-    const args = execFileSync("/bin/bash", [ wrapper, "--x" ], { env: { ...process.env, MANORCAST_CHROME_FLAGS: "--a --b=1",
-      MANORCAST_CHROME_GL: "--use-angle=vulkan" } }).toString().split("\0").slice(0, -1);
+    const args = execFileSync("/bin/bash", [ wrapper, "--x" ], { env: { ...process.env, MTUNER_CHROME_FLAGS: "--a --b=1",
+      MTUNER_CHROME_GL: "--use-angle=vulkan" } }).toString().split("\0").slice(0, -1);
 
     assert.ok(args.includes("--use-angle=vulkan"), "the GL override reaches Chrome");
     assert.ok(args.indexOf("--b=1") < args.indexOf("--x"), "the extra switches come before the caller's own");
@@ -81,14 +81,14 @@ test("Docker Chrome wrapper takes its GL backend and extra switches from the env
   }
 });
 
-test("Docker Chrome wrapper restores Chrome's own frame pacing when MANORCAST_CHROME_VSYNC is on", () => {
+test("Docker Chrome wrapper restores Chrome's own frame pacing when MTUNER_CHROME_VSYNC is on", () => {
 
   const directory = mkdtempSync(join(tmpdir(), "prismcast-chrome-wrapper-"));
 
   try {
 
     const wrapper = writeWrapper(directory);
-    const args = execFileSync("/bin/bash", [ wrapper, "--x" ], { env: { ...process.env, MANORCAST_CHROME_VSYNC: "on" } }).toString().split("\0").slice(0, -1);
+    const args = execFileSync("/bin/bash", [ wrapper, "--x" ], { env: { ...process.env, MTUNER_CHROME_VSYNC: "on" } }).toString().split("\0").slice(0, -1);
 
     assert.ok(!args.includes("--disable-gpu-vsync"));
     assert.ok(!args.includes("--disable-frame-rate-limit"));
@@ -127,9 +127,9 @@ function runWrapper(wrapper: string, args: string[], screen: { SCREEN_HEIGHT?: s
     delete env["SCREEN_HEIGHT"];
   }
 
-  delete env["MANORCAST_CHROME_GL"];
-  delete env["MANORCAST_CHROME_FLAGS"];
-  delete env["MANORCAST_CHROME_VSYNC"];
+  delete env["MTUNER_CHROME_GL"];
+  delete env["MTUNER_CHROME_FLAGS"];
+  delete env["MTUNER_CHROME_VSYNC"];
 
   return execFileSync("/bin/bash", [ wrapper, ...args ], { env }).toString().split("\0").slice(0, -1);
 }

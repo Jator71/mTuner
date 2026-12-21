@@ -5,7 +5,7 @@
 
 import { HTTP_LOG_LEVELS, PAGE_WAIT_LIMIT_MS, VIDEO_BITRATE_MODES } from "../../types/index.ts";
 import type { Nullable, ReactivityClass } from "../../types/index.ts";
-import { BROWSER_IDENTITY_MODES } from "../../manorcast/identityModes.ts";
+import { BROWSER_IDENTITY_MODES } from "../../mtuner/identityModes.ts";
 import { BYTES_PER_MEGABYTE } from "../../utils/index.ts";
 import { LG_CHANNELS_MODES } from "../../providers/lgchannels/address.ts";
 import { getValidPresetIds } from "./presets.ts";
@@ -108,7 +108,7 @@ export const CONFIG_METADATA: Record<string, SettingMetadata[]> = {
         "navigator.platform, all at the real Chrome version) only on the Windows Identity Sites, for players such as Verizon Fios TV that stall on Linux, and " +
         "Chrome's own Linux identity everywhere else. Windows presents Windows Chrome on every site. Native never changes Chrome's identity. Applies to the " +
         "dedicated-screen tuners too.",
-      envVar: "MANORCAST_BROWSER_IDENTITY",
+      envVar: "MTUNER_BROWSER_IDENTITY",
       label: "Browser Identity",
       path: "browser.identity",
       reactivity: "restart",
@@ -119,7 +119,7 @@ export const CONFIG_METADATA: Record<string, SettingMetadata[]> = {
 
       description: "Sites that get the Windows identity when Browser Identity is Auto. Comma-separated domains; each covers its subdomains, so verizon.com " +
         "covers tv.verizon.com and its login pages. A tab that opens one of these sites keeps the Windows identity until it closes.",
-      envVar: "MANORCAST_WINDOWS_IDENTITY_SITES",
+      envVar: "MTUNER_WINDOWS_IDENTITY_SITES",
       label: "Windows Identity Sites",
       path: "browser.windowsIdentitySites",
       reactivity: "restart",
@@ -303,10 +303,10 @@ export const CONFIG_METADATA: Record<string, SettingMetadata[]> = {
   playback: [
     {
 
-      description: "Channels that try a dedicated-screen tuner (MANORCAST_TUNERS) first, in addition to those with Use dedicated tuner checked in their edit " +
+      description: "Channels that try a dedicated-screen tuner (MTUNER_TUNERS) first, in addition to those with Use dedicated tuner checked in their edit " +
         "dialog. Comma-separated channel keys in which * matches anything, so espn* covers ESPN, ACC Network and SEC Network. Every other channel uses the shared " +
         "window. When every tuner is busy, a dedicated channel uses the shared window and the log says so.",
-      envVar: "MANORCAST_DEDICATED_CHANNELS",
+      envVar: "MTUNER_DEDICATED_CHANNELS",
       label: "Dedicated-Screen Channels",
       path: "playback.dedicatedChannels",
       reactivity: "live",
@@ -672,7 +672,7 @@ export const CONFIG_METADATA: Record<string, SettingMetadata[]> = {
       description: "Dedicated-screen tuners: each runs its own virtual display and Chrome, so a stream on one never shares a window with another stream. " +
         "0 turns them off, and every stream uses the shared window. Changes apply at once, with no restart: new tuners start with the next stream that needs " +
         "one, and removed tuners stop once their stream ends. Each tuner uses about 0.6-1 GB of memory. Linux and the Docker image only.",
-      envVar: "MANORCAST_TUNERS",
+      envVar: "MTUNER_TUNERS",
       label: "Dedicated Tuners",
       max: 8,
       min: 0,
@@ -686,7 +686,7 @@ export const CONFIG_METADATA: Record<string, SettingMetadata[]> = {
         "your player LG's own stream instead, with no Chrome tab, no capture and no re-encode: HLS clients are redirected to it, and MPEG-TS (HDHomeRun) " +
         "clients get it through an FFmpeg copy. Passthrough streams don't use a tuner and don't show under Current Streams. A channel with Force capture " +
         "on is always captured.",
-      envVar: "MANORCAST_LG_CHANNELS_MODE",
+      envVar: "MTUNER_LG_CHANNELS_MODE",
       label: "LG Channels Mode",
       path: "streaming.lgChannelsMode",
       reactivity: "live",

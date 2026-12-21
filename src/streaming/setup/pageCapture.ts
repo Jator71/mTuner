@@ -14,7 +14,7 @@ import { STREAM_INIT_TIMEOUT_MESSAGE, captureLock, retireRawStream } from "./cap
 import { computeDirectTuneKind, establishChannelPlayback, establishmentBudgetMs } from "./channelPlayback.ts";
 import { emulateCaptureSurface, installActivationHeal, reaffirmCaptureSurface } from "../../browser/window/surfaceEmulation.ts";
 import { frameRateFloorFor, keyFrameIntervalSecondsFor, shedBoundFramesFor } from "../codec.ts";
-import { hostVideoSetting, readVideoEncoderChoice } from "../../manorcast/videoEncoder.ts";
+import { hostVideoSetting, readVideoEncoderChoice } from "../../mtuner/videoEncoder.ts";
 import { getCurrentBrowser, noteBrowserCaptureImpaired } from "../../browser/chrome/browserAccess.ts";
 import { installStreamPageLogging, registerManagedPage, unregisterManagedPage } from "../../browser/window/managedPages.ts";
 import { invalidateDirectUrl, resolveDirectUrl } from "../../browser/tuning/channelSelection.ts";
@@ -40,7 +40,7 @@ import { installManifestInterceptor } from "../../browser/network/manifestInterc
 import { loadDocument } from "../../browser/page/navigation.ts";
 import { navigateToPage } from "../../browser/playback/playback.ts";
 import { openSharedWindowTab } from "../../browser/window/tabs.ts";
-import { openTunerPage } from "../../manorcast/tunerPool.ts";
+import { openTunerPage } from "../../mtuner/tunerPool.ts";
 import { startOverlayHandling } from "../../browser/page/consent.ts";
 import { watchTuneLink } from "../../browser/signIn/linkReading.ts";
 
@@ -224,7 +224,7 @@ export interface CreatePageWithCaptureDeps {
   readonly installStreamPageLogging: typeof installStreamPageLogging;
   readonly openSharedWindowTab: typeof openSharedWindowTab;
 
-  // mTuner: the dedicated-screen tuner pool a stream's page is opened in when it is on and has a free tuner. See src/manorcast/tuners.ts.
+  // mTuner: the dedicated-screen tuner pool a stream's page is opened in when it is on and has a free tuner. See src/mtuner/tuners.ts.
   readonly openTunerPage: typeof openTunerPage;
   readonly reaffirmCaptureSurface: typeof reaffirmCaptureSurface;
   readonly startOverlayHandling: typeof startOverlayHandling;
@@ -394,7 +394,7 @@ async function establishPageWithCapture(options: CreatePageWithCaptureOptions, d
       shedBoundFrames: shedBoundFramesFor(settings.frameRate),
       videoBitsPerSecond: settings.videoBitsPerSecond,
 
-      // mTuner: MANORCAST_VIDEO_ENCODER=vaapi (or x264) has the host encode the video, from the tab's frames sent uncompressed.
+      // mTuner: MTUNER_VIDEO_ENCODER=vaapi (or x264) has the host encode the video, from the tab's frames sent uncompressed.
       ...hostVideoSetting(readVideoEncoderChoice()),
 
       /* The dimension bounds hold the track to exactly the surface emulateCaptureSurface declared on this page, the one the stream carries, so the encoder is

@@ -146,13 +146,13 @@ describe("readPhiloLineup", () => {
 
       return new Response(JSON.stringify([{ data: { page: { groups: pages[bodies.length - 1] } } }]));
     };
-    const win: Record<string, unknown> = { __manorcastPhiloFetch: fetchStub };
+    const win: Record<string, unknown> = { __mtunerPhiloFetch: fetchStub };
 
     await withGlobals({ window: win }, async () => {
 
       assert.equal(await readPhiloLineup(), null);
 
-      win["__manorcastPhiloGuideOp"] = { operationName: "page", variables: { pageType: "GUIDE" } };
+      win["__mtunerPhiloGuideOp"] = { operationName: "page", variables: { pageType: "GUIDE" } };
 
       assert.deepEqual(await readPhiloLineup(), { complete: true, rows: [ { channelId: "A", name: "AXS TV" }, { channelId: "B", name: "HGTV" } ] });
     });
@@ -164,7 +164,7 @@ describe("readPhiloLineup", () => {
 
   test("answers what it read, marked incomplete, when a request fails", async () => {
 
-    const win = { __manorcastPhiloFetch: async (): Promise<Response> => new Response("", { status: 500 }), __manorcastPhiloGuideOp: { variables: {} } };
+    const win = { __mtunerPhiloFetch: async (): Promise<Response> => new Response("", { status: 500 }), __mtunerPhiloGuideOp: { variables: {} } };
 
     await withGlobals({ window: win }, async () => {
 
@@ -200,13 +200,13 @@ describe("preparePhiloDocument", () => {
       const pageFetch = win["fetch"] as (input: string, init?: RequestInit) => Promise<Response>;
 
       await pageFetch("/graphql", { body: JSON.stringify([{ operationName: "other" }]), method: "POST" });
-      assert.equal(win["__manorcastPhiloGuideOp"], undefined);
+      assert.equal(win["__mtunerPhiloGuideOp"], undefined);
 
       await pageFetch("/graphql", { body: JSON.stringify([{ operationName: "page", variables: { pageType: "GUIDE" } }]), method: "POST" });
       await pageFetch("/graphql", { body: "not json GUIDE", method: "POST" });
     });
 
-    assert.deepEqual(win["__manorcastPhiloGuideOp"], { operationName: "page", variables: { pageType: "GUIDE" } });
+    assert.deepEqual(win["__mtunerPhiloGuideOp"], { operationName: "page", variables: { pageType: "GUIDE" } });
     assert.equal(sent.length, 3, "every request reaches the page's fetch");
     assert.equal(intervals.length, 1, "the document is prepared once");
   });

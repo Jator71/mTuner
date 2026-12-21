@@ -28,8 +28,26 @@ if [ -z "$LIBVA_DRIVER_NAME" ] && [ -e /dev/dri/renderD128 ]; then
   export LIBVA_DRIVER_NAME=iHD
 fi
 
-# Resolve PrismCast directories from environment variables, falling back to the same defaults PrismCast uses internally.
-DATA_DIR="${PRISMCAST_DATA_DIR:-/root/.manorcast}"
+# mTuner: a stack written for ManorCast or mCast names its settings MANORCAST_*. Each one is exported under its MTUNER_* name too, unless that name is already
+# set, so this script, the Chrome wrapper and mTuner itself read the MTUNER_* names alone.
+while IFS='=' read -r name _; do
+  case "$name" in
+    MANORCAST_*)
+      current="MTUNER_${name#MANORCAST_}"
+      if [ -z "${!current+set}" ]; then
+        export "$current=${!name}"
+      fi
+      ;;
+  esac
+done < <(env)
+
+# Resolve PrismCast directories from environment variables, falling back to the same defaults PrismCast uses internally. mTuner: the data folder is /root/.mtuner,
+# unless only /root/.manorcast exists, which is where a stack from before 0.3.10 mounts its data. That folder stays in use, unmoved.
+DEFAULT_DATA_DIR=/root/.mtuner
+if [ ! -e /root/.mtuner ] && [ -e /root/.manorcast ]; then
+  DEFAULT_DATA_DIR=/root/.manorcast
+fi
+DATA_DIR="${PRISMCAST_DATA_DIR:-${DEFAULT_DATA_DIR}}"
 LOGFILE="${PRISMCAST_LOG_FILE:-${DATA_DIR}/prismcast.log}"
 
 export DISPLAY=:${DISPLAY_NUM}
@@ -81,8 +99,8 @@ if [ "${DISABLE_DRI3}" != "false" ]; then
   VFBCOMMAND=""
 fi
 
-# mTuner: dedicated-screen tuners (MANORCAST_TUNERS) start their own Xvfb displays with the same GPU backing as the main display.
-export MANORCAST_TUNER_XVFB_ARGS="${MANORCAST_TUNER_XVFB_ARGS:-${VFBCOMMAND}}"
+# mTuner: dedicated-screen tuners (MTUNER_TUNERS) start their own Xvfb displays with the same GPU backing as the main display.
+export MTUNER_TUNER_XVFB_ARGS="${MTUNER_TUNER_XVFB_ARGS:-${VFBCOMMAND}}"
 
 # Ensure the DRI render node is accessible.
 if [ -e /dev/dri/renderD128 ]; then
@@ -176,7 +194,7 @@ fi
 # mTuner: the entrypoint starts mTuner again whenever it exits on its own with code 0, which is how a restart from the page (Settings > Restart mTuner, or a saved
 # setting marked Restart) ends the process. A container stop runs cleanup, which exits the script, so it never relaunches. Any other exit code ends the container
 # as before, for Docker's restart policy to handle.
-export MANORCAST_SUPERVISED=1
+export MTUNER_SUPERVISED=1
 
 # Launch PrismCast, forwarding any command-line arguments from docker run.
 mtuner "$@" &

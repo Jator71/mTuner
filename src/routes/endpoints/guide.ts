@@ -5,11 +5,11 @@
 
 import type { Express, Request, Response } from "express";
 import { GUIDE_MAX_BYTES, addFileSource, addUrlSource, getGuideState, getMergedGuidePath, hasGuideSource, moveSource, refreshSource, removeSource,
-  replaceFileSource, setGuideMapping, setGuideRefreshHours } from "../../manorcast/guide/guide.ts";
-import { GUIDE_REFRESH_CHOICES, GUIDE_XMLTV_PATH } from "../../manorcast/guide/guide.shared.ts";
+  replaceFileSource, setGuideMapping, setGuideRefreshHours } from "../../mtuner/guide/guide.ts";
+import { GUIDE_REFRESH_CHOICES, GUIDE_XMLTV_PATH } from "../../mtuner/guide/guide.shared.ts";
 import { formatError, readTextField } from "../../utils/index.ts";
 import { readRequestBody, sendNotFoundError, sendSuccess, sendValidationError } from "../config/http/envelope.ts";
-import type { GuideMapping } from "../../manorcast/guide/guide.shared.ts";
+import type { GuideMapping } from "../../mtuner/guide/guide.shared.ts";
 import express from "express";
 import { getAllChannels } from "../../config/channels/userChannels.ts";
 

@@ -154,11 +154,11 @@ describe("readTunerPoolSettings", () => {
 
   test("reads the count, the display base and the Xvfb arguments, and clamps the count", () => {
 
-    assert.deepEqual(readTunerPoolSettings({ MANORCAST_TUNER_DISPLAY_BASE: "80", MANORCAST_TUNER_XVFB_ARGS: " -vfbdevice  /dev/dri/renderD128 ",
-      MANORCAST_TUNERS: "3" }), { displayBase: 80, tuners: 3, xvfbArgs: [ "-vfbdevice", "/dev/dri/renderD128" ] });
-    assert.equal(readTunerPoolSettings({ MANORCAST_TUNERS: "99" }).tuners, MAX_TUNERS);
-    assert.equal(readTunerPoolSettings({ MANORCAST_TUNERS: "-2" }).tuners, 0);
-    assert.equal(readTunerPoolSettings({ MANORCAST_TUNERS: "lots" }).tuners, 0);
+    assert.deepEqual(readTunerPoolSettings({ MTUNER_TUNER_DISPLAY_BASE: "80", MTUNER_TUNER_XVFB_ARGS: " -vfbdevice  /dev/dri/renderD128 ",
+      MTUNER_TUNERS: "3" }), { displayBase: 80, tuners: 3, xvfbArgs: [ "-vfbdevice", "/dev/dri/renderD128" ] });
+    assert.equal(readTunerPoolSettings({ MTUNER_TUNERS: "99" }).tuners, MAX_TUNERS);
+    assert.equal(readTunerPoolSettings({ MTUNER_TUNERS: "-2" }).tuners, 0);
+    assert.equal(readTunerPoolSettings({ MTUNER_TUNERS: "lots" }).tuners, 0);
   });
 });
 
@@ -189,13 +189,13 @@ describe("TunerPool", () => {
   test("is off with no tuners, and off (with a fallback) on a platform other than Linux", async () => {
 
     assert.equal(await new TunerPool(readTunerPoolSettings({}), makePorts()).acquire(SIZE), null);
-    assert.equal(await new TunerPool(readTunerPoolSettings({ MANORCAST_TUNERS: "2" }), makePorts({ platform: "darwin" })).acquire(SIZE), null);
+    assert.equal(await new TunerPool(readTunerPoolSettings({ MTUNER_TUNERS: "2" }), makePorts({ platform: "darwin" })).acquire(SIZE), null);
   });
 
   test("starts a tuner on its own display and profile, and reuses it once released", async () => {
 
     const ports = makePorts();
-    const pool = new TunerPool(readTunerPoolSettings({ MANORCAST_TUNERS: "2" }), ports);
+    const pool = new TunerPool(readTunerPoolSettings({ MTUNER_TUNERS: "2" }), ports);
     const lease = await pool.acquire(SIZE);
 
     assert.ok(lease);
@@ -215,7 +215,7 @@ describe("TunerPool", () => {
   test("gives concurrent tunes different tuners, and none once every tuner is busy", async () => {
 
     const ports = makePorts();
-    const pool = new TunerPool(readTunerPoolSettings({ MANORCAST_TUNERS: "2" }), ports);
+    const pool = new TunerPool(readTunerPoolSettings({ MTUNER_TUNERS: "2" }), ports);
     const [ a, b, c ] = await Promise.all([ pool.acquire(SIZE), pool.acquire(SIZE), pool.acquire(SIZE) ]);
 
     assert.deepEqual([ a?.index, b?.index ].toSorted(), [ 0, 1 ]);
@@ -225,7 +225,7 @@ describe("TunerPool", () => {
 
   test("closing the stream's page releases its tuner, and the page is the tuner's only page", async () => {
 
-    const pool = new TunerPool(readTunerPoolSettings({ MANORCAST_TUNERS: "1" }), makePorts());
+    const pool = new TunerPool(readTunerPoolSettings({ MTUNER_TUNERS: "1" }), makePorts());
     const lease = await pool.acquire(SIZE);
 
     assert.ok(lease);
@@ -245,7 +245,7 @@ describe("TunerPool", () => {
   test("a tuner whose Xvfb does not start falls back and frees the tuner", async () => {
 
     const ports = makePorts({ exists: () => false, spawnXvfb: () => ({ exitCode: 1, kill: () => true }) as unknown as ChildProcess });
-    const pool = new TunerPool(readTunerPoolSettings({ MANORCAST_TUNERS: "1" }), ports);
+    const pool = new TunerPool(readTunerPoolSettings({ MTUNER_TUNERS: "1" }), ports);
 
     assert.equal(await pool.acquire(SIZE), null);
     assert.deepEqual(pool.status(), { busy: 0, ready: 0, total: 1 });
@@ -254,7 +254,7 @@ describe("TunerPool", () => {
   test("a tuner whose Chrome closed is started again on the next tune", async () => {
 
     const ports = makePorts();
-    const pool = new TunerPool(readTunerPoolSettings({ MANORCAST_TUNERS: "1" }), ports);
+    const pool = new TunerPool(readTunerPoolSettings({ MTUNER_TUNERS: "1" }), ports);
     const lease = await pool.acquire(SIZE);
 
     assert.ok(lease);
@@ -268,7 +268,7 @@ describe("TunerPool", () => {
   test("a tuner restarts at the new size when the quality preset changed", async () => {
 
     const ports = makePorts();
-    const pool = new TunerPool(readTunerPoolSettings({ MANORCAST_TUNERS: "1" }), ports);
+    const pool = new TunerPool(readTunerPoolSettings({ MTUNER_TUNERS: "1" }), ports);
 
     (await pool.acquire(SIZE))?.release();
     await pool.acquire({ height: 1080, width: 1920 });
@@ -287,7 +287,7 @@ describe("TunerPool", () => {
 
       return stamp;
     }, loginStamp: (): number => stamp });
-    const pool = new TunerPool(readTunerPoolSettings({ MANORCAST_TUNERS: "1" }), ports);
+    const pool = new TunerPool(readTunerPoolSettings({ MTUNER_TUNERS: "1" }), ports);
 
     (await pool.acquire(SIZE))?.release();
     (await pool.acquire(SIZE))?.release();
@@ -318,7 +318,7 @@ describe("TunerPool", () => {
 
       return xvfb;
     } });
-    const pool = new TunerPool(readTunerPoolSettings({ MANORCAST_TUNERS: "1" }), ports);
+    const pool = new TunerPool(readTunerPoolSettings({ MTUNER_TUNERS: "1" }), ports);
 
     (await pool.acquire(SIZE))?.release();
     stamp = 9;
@@ -331,7 +331,7 @@ describe("TunerPool", () => {
 
     const xvfb = makeXvfb(false);
     const ports = makePorts({ spawnXvfb: () => xvfb });
-    const pool = new TunerPool(readTunerPoolSettings({ MANORCAST_TUNERS: "1" }), ports);
+    const pool = new TunerPool(readTunerPoolSettings({ MTUNER_TUNERS: "1" }), ports);
 
     (await pool.acquire(SIZE))?.release();
     await pool.close();
@@ -343,7 +343,7 @@ describe("TunerPool", () => {
 
     let probes = 0;
     const ports = makePorts({ probeDisplay: async (): Promise<boolean> => ++probes >= 3 });
-    const pool = new TunerPool(readTunerPoolSettings({ MANORCAST_TUNERS: "1" }), ports);
+    const pool = new TunerPool(readTunerPoolSettings({ MTUNER_TUNERS: "1" }), ports);
 
     assert.ok(await pool.acquire(SIZE));
     assert.equal(probes, 3);
@@ -363,7 +363,7 @@ describe("TunerPool", () => {
 
       return base.launchCapture(launch, options);
     } });
-    const pool = new TunerPool(readTunerPoolSettings({ MANORCAST_TUNERS: "1" }), ports);
+    const pool = new TunerPool(readTunerPoolSettings({ MTUNER_TUNERS: "1" }), ports);
 
     assert.ok(await pool.acquire(SIZE));
     assert.equal(tries, 2);
@@ -372,7 +372,7 @@ describe("TunerPool", () => {
   test("a tuner whose profile copy fails still starts", async () => {
 
     const ports = makePorts({ copyLogins: (): number => { throw new Error("disk full"); } });
-    const pool = new TunerPool(readTunerPoolSettings({ MANORCAST_TUNERS: "1" }), ports);
+    const pool = new TunerPool(readTunerPoolSettings({ MTUNER_TUNERS: "1" }), ports);
 
     assert.ok(await pool.acquire(SIZE));
   });
@@ -381,7 +381,7 @@ describe("TunerPool", () => {
 
     const main = makeBrowser([{ domain: ".example.com", name: "session", partitionKey: { topLevelSite: "x" }, value: "1" }]);
     const ports = makePorts({ mainBrowser: () => main });
-    const pool = new TunerPool(readTunerPoolSettings({ MANORCAST_TUNERS: "1" }), ports);
+    const pool = new TunerPool(readTunerPoolSettings({ MTUNER_TUNERS: "1" }), ports);
     const lease = await pool.acquire(SIZE);
 
     assert.deepEqual((lease?.browser as unknown as { set: unknown[] }).set, [{ domain: ".example.com", name: "session", value: "1" }]);
@@ -390,7 +390,7 @@ describe("TunerPool", () => {
   test("close stops every tuner's Chrome", async () => {
 
     const ports = makePorts();
-    const pool = new TunerPool(readTunerPoolSettings({ MANORCAST_TUNERS: "2" }), ports);
+    const pool = new TunerPool(readTunerPoolSettings({ MTUNER_TUNERS: "2" }), ports);
 
     await Promise.all([ pool.acquire(SIZE), pool.acquire(SIZE) ]);
     await pool.close();
@@ -417,7 +417,7 @@ describe("TunerPool", () => {
   test("resize stops an idle removed tuner at once, and a busy one only when its stream releases it", async () => {
 
     const ports = makePorts();
-    const pool = new TunerPool(readTunerPoolSettings({ MANORCAST_TUNERS: "3" }), ports);
+    const pool = new TunerPool(readTunerPoolSettings({ MTUNER_TUNERS: "3" }), ports);
     const leases = await Promise.all([ pool.acquire(SIZE), pool.acquire(SIZE), pool.acquire(SIZE) ]);
     const byIndex = (index: number): TunerLease | null => leases.find((lease) => lease?.index === index) ?? null;
 
@@ -439,7 +439,7 @@ describe("TunerPool", () => {
 
   test("resize to zero turns the pool off, and clamps out-of-range counts", async () => {
 
-    const pool = new TunerPool(readTunerPoolSettings({ MANORCAST_TUNERS: "1" }), makePorts());
+    const pool = new TunerPool(readTunerPoolSettings({ MTUNER_TUNERS: "1" }), makePorts());
 
     await pool.resize(0);
     assert.equal(await pool.acquire(SIZE), null);

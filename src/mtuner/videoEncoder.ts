@@ -3,9 +3,9 @@
  * videoEncoder.ts: Which encoder a capture's video takes, and the FFmpeg child that encodes it when the host does.
  *
  * Chrome's WebCodecs encoder is PrismCast's own, and it reaches the GPU only where Chrome's VA-API layer starts, which it does not on every Linux host (on an
- * Intel Raptor Lake host in the Docker image, chrome://gpu lists no VA-API profiles at all, so every capture encoded on the CPU). MANORCAST_VIDEO_ENCODER=vaapi
+ * Intel Raptor Lake host in the Docker image, chrome://gpu lists no VA-API profiles at all, so every capture encoded on the CPU). MTUNER_VIDEO_ENCODER=vaapi
  * moves the video encode to FFmpeg's h264_vaapi on the host's render node: the capture extension sends the tab's frames uncompressed and the host encodes them
- * on the GPU, in low-power mode, since recent Intel media drivers expose H.264 encoding only through the low-power entrypoint. MANORCAST_VIDEO_ENCODER=x264 does
+ * on the GPU, in low-power mode, since recent Intel media drivers expose H.264 encoding only through the low-power entrypoint. MTUNER_VIDEO_ENCODER=x264 does
  * the same through libx264 on the CPU, a stand-in that tests the path on a machine with no GPU. Anything else, or nothing, keeps Chrome's encoder.
  */
 
@@ -37,14 +37,14 @@ const DROP_LOG_INTERVAL_MS = 10000;
 /**
  * Builds the VA-API encoder's filter chain: the frames uploaded to the GPU and converted to NV12 there. RGB frames are uploaded as they are and converted by
  * scale_vaapi on the GPU's video processor. NV12 needs no conversion, and planar 4:2:0 only has its chroma interleaved on the CPU, which is cheap, because not
- * every driver uploads it. MANORCAST_VAAPI_COLOR=cpu restores the CPU conversion for every format.
+ * every driver uploads it. MTUNER_VAAPI_COLOR=cpu restores the CPU conversion for every format.
  * @param pixelFormat - The frames' FFmpeg pixel format.
  * @param env - The environment.
  * @returns The -vf value.
  */
 export function vaapiFilter(pixelFormat: string, env: NodeJS.ProcessEnv = process.env): string {
 
-  if((env["MANORCAST_VAAPI_COLOR"] ?? "").trim().toLowerCase() === "cpu") {
+  if((env["MTUNER_VAAPI_COLOR"] ?? "").trim().toLowerCase() === "cpu") {
 
     return "format=nv12,hwupload";
   }
@@ -71,14 +71,14 @@ export function vaapiFilter(pixelFormat: string, env: NodeJS.ProcessEnv = proces
  */
 export function readVideoEncoderChoice(env: NodeJS.ProcessEnv = process.env, exists: (path: string) => boolean = existsSync): VideoEncoderChoice {
 
-  const asked = (env["MANORCAST_VIDEO_ENCODER"] ?? "").trim().toLowerCase();
+  const asked = (env["MTUNER_VIDEO_ENCODER"] ?? "").trim().toLowerCase();
 
   if(asked === "x264") {
 
     return "x264";
   }
 
-  if((asked === "vaapi") && exists(env["MANORCAST_VAAPI_DEVICE"] ?? DEFAULT_RENDER_NODE)) {
+  if((asked === "vaapi") && exists(env["MTUNER_VAAPI_DEVICE"] ?? DEFAULT_RENDER_NODE)) {
 
     return "vaapi";
   }
@@ -176,8 +176,8 @@ export function buildHostVideoArgs(choice: Exclude<VideoEncoderChoice, "chrome">
  */
 export function spawnHostVideoEncoder(choice: Exclude<VideoEncoderChoice, "chrome">, rate: HostVideoRate, options: HostVideoSpawnOptions): HostVideoChild {
 
-  const device = process.env["MANORCAST_VAAPI_DEVICE"] ?? DEFAULT_RENDER_NODE;
-  const ffmpegBin = process.env["MANORCAST_FFMPEG_VAAPI"] ?? DEFAULT_FFMPEG;
+  const device = process.env["MTUNER_VAAPI_DEVICE"] ?? DEFAULT_RENDER_NODE;
+  const ffmpegBin = process.env["MTUNER_FFMPEG_VAAPI"] ?? DEFAULT_FFMPEG;
 
   const label = (choice === "vaapi") ? "VA-API video encoder" : "x264 video encoder";
   const child = spawnFFmpegWithArgs({ args: buildHostVideoArgs(choice, options, rate, device), ffmpegBin, label, onError: options.onError });

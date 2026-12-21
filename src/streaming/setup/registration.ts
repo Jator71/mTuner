@@ -19,7 +19,7 @@ import type { Nullable } from "../../types/index.ts";
 import type { Request } from "express";
 import type { StreamTarget } from "../sources/attempt.ts";
 import { armPreroll } from "../packaging/preroll.ts";
-import { captureFrameRateFor } from "../../manorcast/frameRate.ts";
+import { captureFrameRateFor } from "../../mtuner/frameRate.ts";
 import { completeStreamSetup } from "./completion.ts";
 import { defaultInitializeStreamDeps } from "./streamDeps.ts";
 import { describeSetupFailure } from "../requests/refusals.ts";
@@ -243,7 +243,7 @@ export function createPendingEntry({ clock = systemClock, ...options }: CreatePe
   const startMonotonic = clock.monotonic();
   const configured = snapshotStreamSettings(CONFIG);
 
-  // mTuner: the stream captures at the frame rate learned for the source its tune reaches first, at most the Frame Rate setting. See manorcast/frameRate.ts.
+  // mTuner: the stream captures at the frame rate learned for the source its tune reaches first, at most the Frame Rate setting. See mtuner/frameRate.ts.
   const settings = Object.freeze({ ...configured, frameRate: captureFrameRateFor(first?.key ?? null, configured.frameRate) });
 
   /* The stream's capture surface is fitted beneath the preset its settings name to the size the source its tune reaches first has delivered, held to that

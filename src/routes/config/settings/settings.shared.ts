@@ -14,7 +14,7 @@ import type { Markup } from "../../../utils/rules/markup.shared.ts";
 /**
  * The name of the settings export's file, which the export route's answer names as its attachment and the page's Download Settings saves the file under.
  */
-export const SETTINGS_EXPORT_FILE_NAME = "prismcast-config.json";
+export const SETTINGS_EXPORT_FILE_NAME = "mtuner-config.json";
 
 /**
  * Generates the dot before a settings field's label that marks the field changed from its default.

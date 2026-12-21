@@ -25,7 +25,7 @@ services:
       - SCREEN_WIDTH=${SCREEN_WIDTH:-1920}
       - SCREEN_HEIGHT=${SCREEN_HEIGHT:-1080}
       - SCREEN_DEPTH=${SCREEN_DEPTH:-24}
-      - MANORCAST_VIDEO_ENCODER=${MANORCAST_VIDEO_ENCODER:-chrome} # chrome (default, recommended), vaapi = Intel GPU encode via FFmpeg (needs /dev/dri; 1-2 streams), x264 = CPU encode via FFmpeg.
+      - MTUNER_VIDEO_ENCODER=${MTUNER_VIDEO_ENCODER:-${MANORCAST_VIDEO_ENCODER:-chrome}} # chrome (default, recommended), vaapi = Intel GPU encode via FFmpeg (needs /dev/dri; 1-2 streams), x264 = CPU encode via FFmpeg.
       - LIBVA_DRIVER_NAME=${LIBVA_DRIVER_NAME:-iHD} # Override below with LIBVA_DRIVER_NAME=i965 for older Intel GPUs (pre-Gen 9 aka Skylake).
     healthcheck:
       test: ["CMD", "wget", "-q", "--spider", "http://localhost:${PORT:-3222}/health"]
@@ -34,7 +34,9 @@ services:
       retries: 3
       start_period: 30s
     volumes:
-      - manorcast-data:/root/.manorcast
+      # Before 0.3.10 this line was "manorcast-data:/root/.manorcast". An install from then keeps that line, and names manorcast-data under volumes below,
+      # so it keeps its data: mTuner still reads /root/.manorcast when it's the only data folder.
+      - mtuner-data:/root/.mtuner
     restart: unless-stopped
 volumes:
-  manorcast-data:
+  mtuner-data:
