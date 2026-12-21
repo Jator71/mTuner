@@ -21,7 +21,7 @@ import path from "node:path";
  * display one pixel larger than the capture so Chrome's window gets an exact viewport with no window manager). FastChannels publishes no license, so this is
  * mTuner's own implementation and shares no code with it.
  *
- * The pool is off unless the Dedicated Tuners setting (or MANORCAST_TUNERS) names a number of tuners, which can change while mTuner runs, it runs only on Linux with Xvfb installed (the Docker image has both), and a stream that
+ * The pool is off unless the Dedicated Tuners setting (or MTUNER_TUNERS) names a number of tuners, which can change while mTuner runs, it runs only on Linux with Xvfb installed (the Docker image has both), and a stream that
  * finds every tuner busy, or a tuner that fails to start, falls back to PrismCast's shared window, so turning it on can never leave a channel with no way to
  * play. Each tuner's Chrome is handed the main Chrome's cookies whenever a stream takes it, so a login made in the main Chrome (through noVNC in Docker)
  * reaches every tuner. A login a site keeps in local storage rather than in cookies does not carry yet.
@@ -57,21 +57,21 @@ export interface TunerPoolSettings {
 }
 
 /**
- * Reads the pool's settings from the environment: MANORCAST_TUNERS (0 to 8, default 0, off), MANORCAST_TUNER_DISPLAY_BASE (default 70) and
- * MANORCAST_TUNER_XVFB_ARGS (default none).
+ * Reads the pool's settings from the environment: MTUNER_TUNERS (0 to 8, default 0, off), MTUNER_TUNER_DISPLAY_BASE (default 70) and
+ * MTUNER_TUNER_XVFB_ARGS (default none).
  * @param env - The environment to read.
  * @returns The settings, with the tuner count clamped to 0..MAX_TUNERS and anything unreadable taken as its default.
  */
 export function readTunerPoolSettings(env: NodeJS.ProcessEnv = process.env): TunerPoolSettings {
 
-  const count = Number.parseInt(env["MANORCAST_TUNERS"] ?? "", 10);
-  const base = Number.parseInt(env["MANORCAST_TUNER_DISPLAY_BASE"] ?? "", 10);
+  const count = Number.parseInt(env["MTUNER_TUNERS"] ?? "", 10);
+  const base = Number.parseInt(env["MTUNER_TUNER_DISPLAY_BASE"] ?? "", 10);
 
   return {
 
     displayBase: (Number.isInteger(base) && (base >= 1)) ? base : DEFAULT_TUNER_DISPLAY_BASE,
     tuners: clampTunerCount(count),
-    xvfbArgs: (env["MANORCAST_TUNER_XVFB_ARGS"] ?? "").split(/\s+/).filter((arg) => arg.length > 0)
+    xvfbArgs: (env["MTUNER_TUNER_XVFB_ARGS"] ?? "").split(/\s+/).filter((arg) => arg.length > 0)
   };
 }
 

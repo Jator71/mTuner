@@ -122,14 +122,14 @@ export function writeLgDeeplink(chId: string): void {
 
   const pin = (): void => {
 
-    if(document.getElementById("mcast-lg-pin")) {
+    if(document.getElementById("mtuner-lg-pin")) {
 
       return;
     }
 
     const style = document.createElement("style");
 
-    style.id = "mcast-lg-pin";
+    style.id = "mtuner-lg-pin";
     style.textContent = css;
     // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- At document start the head does not exist yet, whatever the DOM types say.
     (document.head ?? document.documentElement).appendChild(style);

@@ -11,6 +11,16 @@ entries below the mTuner, mCast and ManorCast ones are HJD's, for the PrismCast 
   * New: each source you add has a **Stream Method**: **Capture** always records the page, **Site stream** uses the site's own stream where mTuner can (native HLS, or LG Channels passthrough when that mode is on), and **Follow the channel's Force capture** keeps the old behavior. So one channel can play LG Channels by passthrough and fall back to a captured Pluto TV page. LG passthrough is still used only when the LG source is the first one a tune tries.
   * Change: a source on a site mTuner has no name for is called after the site, without its domain ending and capitalized: **Pluto** instead of **pluto.tv**, **Plex** instead of **plex.tv**, **Xumo** instead of **xumo.com**. A custom URL on such a site reads the same way, instead of **Custom (pluto.tv)**. A service name typed all in lowercase for a custom profile's domain is shown capitalized (**Plex**, not **plex**).
 
+## 0.3.10 (unreleased)
+  * Change: the last ManorCast-era names inside mTuner are now mTuner's. Nothing needs to change in an existing stack, compose file or `.env`: mTuner reads every old name too.
+    * Data folder: `~/.mtuner` (`/root/.mtuner` in the container). When only `~/.manorcast` (`/root/.manorcast`) exists, as on every install from before 0.3.10, mTuner keeps using it, unmoved.
+    * Environment variables: `MTUNER_*` (`MTUNER_TUNERS`, `MTUNER_VIDEO_ENCODER` and the rest). Each `MANORCAST_*` variable is still read, as its `MTUNER_*` name; a variable set under both names takes the `MTUNER_*` value.
+    * Docker Compose volume: `mtuner-data`, mounted at `/root/.mtuner`. An existing install keeps its `manorcast-data:/root/.manorcast` line to keep its data.
+    * The learned frame rates are kept in `mtuner-frame-rates.json`. `manorcast-frame-rates.json` is read until the first new rate is saved.
+    * The source folder `src/manorcast/` is `src/mtuner/`, and the macOS service label is `com.github.jator71.mtuner` (on macOS, run `mtuner service uninstall` before upgrading and `mtuner service install` after).
+    * The `mcast` and `manorcast` commands still work. PrismCast's own `PRISMCAST_*` variables and the `prismcast.log` file name are unchanged.
+  * Fix: exports are named for mTuner instead of PrismCast: `mtuner-channels.json`, `mtuner-config.json`, and `mtuner-service-pack.json` for a service pack of several profiles. Files exported before still import.
+
 ## 0.3.9 (2026-12-18)
   * **Behavior change: mCast is now mTuner, and its web interface and playlists moved from port 5589 to 3222.** HDHomeRun (5004), noVNC (6080) and VNC (5900) keep their ports. Point your players at `http://<your-server>:3222/playlist` (HLS) or `/playlist/mpegts` (MPEG-TS), and change the port lines and `PORT` in your stack or compose file, or keep `PORT=5589` to stay on the old port.
   * Change: the repository is `github.com/Jator71/mTuner` and the Docker image is `ghcr.io/jator71/mtuner`. The old `ghcr.io/jator71/mcast` image gets no further updates. The compose and Portainer service and container are named `mtuner`, and the Portainer stack keeps its data in `/opt/docker/mtuner/data`.

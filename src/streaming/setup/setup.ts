@@ -28,8 +28,8 @@ import { isCaptureForced } from "../../config/channels/channelIdentity.ts";
 import { isHeldChannel } from "../../config/channels/predefinedChannels.ts";
 import { isKnownProfile } from "../../config/profiles/userProfiles.ts";
 import { isLgChannelsUrl } from "../../providers/lgchannels/address.ts";
-import { learnSourceFrameRate } from "../../manorcast/frameRate.ts";
-import { readPageTuner } from "../../manorcast/pageTuner.ts";
+import { learnSourceFrameRate } from "../../mtuner/frameRate.ts";
+import { readPageTuner } from "../../mtuner/pageTuner.ts";
 import { monitorPlaybackHealth } from "../recovery/monitor.ts";
 import { mutateChannels } from "../../config/channels/store/loadedChannels.ts";
 
@@ -623,7 +623,7 @@ export async function setupStream(options: StreamSetupOptions, onSourceFailed: M
 
     const { captureSession, context, directTune, manifestInterception, page } = captureResult;
 
-    // mTuner: learn the source's frame rate while it plays, for its next tune. See manorcast/frameRate.ts.
+    // mTuner: learn the source's frame rate while it plays, for its next tune. See mtuner/frameRate.ts.
     if(sourceKey) {
 
       void learnSourceFrameRate(context, sourceKey, signal, readPageTuner(captureResult.page) === null);

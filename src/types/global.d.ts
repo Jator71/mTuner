@@ -14,9 +14,9 @@ declare global {
    */
   interface Window {
 
-    __manorcastPhiloFetch?: typeof fetch;
-    __manorcastPhiloGuideOp?: unknown;
-    __manorcastPhiloPrepared?: boolean;
+    __mtunerPhiloFetch?: typeof fetch;
+    __mtunerPhiloGuideOp?: unknown;
+    __mtunerPhiloPrepared?: boolean;
     __prismcastFindReduxStore?: (preferred: Element | null) => {
       mount: Element;
       prefix: string;

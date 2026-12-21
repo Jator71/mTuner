@@ -21,20 +21,20 @@ describe("readVideoEncoderChoice", () => {
   test("keeps Chrome's encoder when nothing is asked", () => {
 
     assert.equal(readVideoEncoderChoice({}, () => true), "chrome");
-    assert.equal(readVideoEncoderChoice({ MANORCAST_VIDEO_ENCODER: "something" }, () => true), "chrome");
+    assert.equal(readVideoEncoderChoice({ MTUNER_VIDEO_ENCODER: "something" }, () => true), "chrome");
   });
 
   test("chooses VA-API only where the render node exists", () => {
 
-    assert.equal(readVideoEncoderChoice({ MANORCAST_VIDEO_ENCODER: " VAAPI " }, () => true), "vaapi");
-    assert.equal(readVideoEncoderChoice({ MANORCAST_VIDEO_ENCODER: "vaapi" }, () => false), "chrome");
+    assert.equal(readVideoEncoderChoice({ MTUNER_VIDEO_ENCODER: " VAAPI " }, () => true), "vaapi");
+    assert.equal(readVideoEncoderChoice({ MTUNER_VIDEO_ENCODER: "vaapi" }, () => false), "chrome");
   });
 
   test("checks the render node the environment names", () => {
 
     const seen: string[] = [];
 
-    readVideoEncoderChoice({ MANORCAST_VAAPI_DEVICE: "/dev/dri/renderD129", MANORCAST_VIDEO_ENCODER: "vaapi" }, (path) => {
+    readVideoEncoderChoice({ MTUNER_VAAPI_DEVICE: "/dev/dri/renderD129", MTUNER_VIDEO_ENCODER: "vaapi" }, (path) => {
 
       seen.push(path);
 
@@ -46,7 +46,7 @@ describe("readVideoEncoderChoice", () => {
 
   test("chooses libx264 when asked", () => {
 
-    assert.equal(readVideoEncoderChoice({ MANORCAST_VIDEO_ENCODER: "x264" }, () => false), "x264");
+    assert.equal(readVideoEncoderChoice({ MTUNER_VIDEO_ENCODER: "x264" }, () => false), "x264");
   });
 });
 
@@ -125,7 +125,7 @@ describe("vaapiFilter", () => {
 
   test("converts on the CPU for every format when the environment asks", () => {
 
-    assert.equal(vaapiFilter("bgra", { MANORCAST_VAAPI_COLOR: "CPU" }), "format=nv12,hwupload");
+    assert.equal(vaapiFilter("bgra", { MTUNER_VAAPI_COLOR: "CPU" }), "format=nv12,hwupload");
   });
 
   test("puts the filter in the VA-API argv", () => {

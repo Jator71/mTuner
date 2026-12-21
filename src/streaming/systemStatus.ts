@@ -9,7 +9,7 @@ import type { Browser } from "puppeteer-core";
 import { CONFIG } from "../config/settings/configuration.ts";
 import type { Nullable } from "../types/index.ts";
 import type { SystemStatus } from "./statusEmitter.shared.ts";
-import { clampTunerCount } from "../manorcast/tuners.ts";
+import { clampTunerCount } from "../mtuner/tuners.ts";
 import { emitSystemStatusChanged } from "./statusEmitter.ts";
 import { getStreamCount } from "./registry.ts";
 

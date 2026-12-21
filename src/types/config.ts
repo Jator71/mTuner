@@ -31,7 +31,7 @@ export interface BrowserConfig {
   initTimeout: number;
 
   // mTuner: how Chrome presents itself to sites. "auto" presents Windows Chrome only on the sites windowsIdentitySites lists, "windows" on every site, and
-  // "native" never (Chrome's own Linux identity). See manorcast/browserIdentity.ts.
+  // "native" never (Chrome's own Linux identity). See mtuner/browserIdentity.ts.
   identity: string;
 
   // mTuner: the domains that get the Windows identity in auto mode, comma-separated. A domain covers its subdomains.
@@ -365,7 +365,7 @@ export interface StreamingConfig {
   lgChannelsMode: string;
 
   // mTuner: how many dedicated-screen tuners run (0 to 8, 0 for none). A change applies at once: tuners added start with the next stream that needs one, and
-  // tuners removed stop as soon as they are idle. See manorcast/tuners.ts.
+  // tuners removed stop as soon as they are idle. See mtuner/tuners.ts.
   tuners: number;
 
   // Maximum number of page navigation retry attempts before giving up. Navigation failures can occur due to network issues, slow page loads, or site problems.

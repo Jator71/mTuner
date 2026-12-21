@@ -6,6 +6,7 @@
 import type { Config, Nullable } from "../types/index.ts";
 import { LOG } from "../utils/logging/logger.ts";
 import { SERVICE_ID } from "../identity.ts";
+import { defaultDataDir } from "../mtuner/legacyNames.ts";
 import { formatError } from "../utils/errors/errors.ts";
 import fs from "node:fs";
 import { getPlatform } from "../utils/platform.ts";
@@ -48,7 +49,7 @@ export interface BootstrapEnvVar {
  */
 export const DATA_DIR_VARIABLE: BootstrapEnvVar = {
 
-  defaultLabel: "~/.manorcast",
+  defaultLabel: "~/.mtuner (or ~/.manorcast when only that exists)",
   description: "Data directory path, which must be an absolute path.",
   name: "PRISMCAST_DATA_DIR"
 };
@@ -81,7 +82,8 @@ export function resolveDataDir(env: Readonly<Record<string, string | undefined>>
     return envDataDir;
   }
 
-  return path.join(os.homedir(), ".manorcast");
+  // mTuner: ~/.mtuner, or the ~/.manorcast an install from before 0.3.10 already has.
+  return defaultDataDir();
 }
 
 /**

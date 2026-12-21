@@ -18,8 +18,8 @@ import type { Nullable } from "../types/index.ts";
  * platform changed. The identity goes on through the DevTools protocol (Emulation.setUserAgentOverride), which covers the request headers, the client hints,
  * navigator.userAgent, navigator.userAgentData and navigator.platform, in each page, its out-of-process frames and the popups a site opens.
  *
- * Modes (MANORCAST_BROWSER_IDENTITY):
- *  - auto (default): Windows only for the sites in MANORCAST_WINDOWS_IDENTITY_SITES (default verizon.com), native Linux everywhere else. A tab takes the
+ * Modes (MTUNER_BROWSER_IDENTITY):
+ *  - auto (default): Windows only for the sites in MTUNER_WINDOWS_IDENTITY_SITES (default verizon.com), native Linux everywhere else. A tab takes the
  *    Windows identity the moment its main frame starts loading one of those sites, and keeps it until the tab closes, so a login that bounces between the
  *    site's own hosts never changes identity half way.
  *  - windows: every tab presents Windows.

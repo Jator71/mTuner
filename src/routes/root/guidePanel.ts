@@ -6,7 +6,7 @@
 
 import { GUIDE_IDS, GUIDE_REFRESH_LABEL } from "./guidePanel.shared.ts";
 import { escapeHtml, html } from "../../utils/index.ts";
-import { GUIDE_REFRESH_CHOICES } from "../../manorcast/guide/guide.shared.ts";
+import { GUIDE_REFRESH_CHOICES } from "../../mtuner/guide/guide.shared.ts";
 import type { Markup } from "../../utils/index.ts";
 
 /**

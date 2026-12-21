@@ -18,7 +18,7 @@ import { detectBrowserCapabilities, formatGpuSuffix } from "./hardwareDetection.
 import { getAllStreams, getStreamCount } from "../../streaming/registry.ts";
 import { getBrowserInstance, noteBrowserCaptureImpaired, restartBrowserIfImpairedAndIdle } from "./browserAccess.ts";
 import { getGpuCapabilities, noteChromeVersion } from "./gpuCapabilities.ts";
-import { installConfiguredIdentity } from "../../manorcast/browserIdentity.ts";
+import { installConfiguredIdentity } from "../../mtuner/browserIdentity.ts";
 import { openLoginPage, prepareLoginPage } from "../window/loginTab.ts";
 import { CONFIG } from "../../config/settings/configuration.ts";
 import type { Clock } from "homebridge-plugin-utils";
@@ -229,7 +229,7 @@ export interface BrowserAdapterChromePorts {
   // Probes a launched browser's GPU hardware-encoding capabilities and caches the answer codec selection reads. It never rejects.
   readonly detectCapabilities: (browser: Browser) => Promise<void>;
 
-  // mTuner: installs the browser identity (manorcast/browserIdentity.ts) on a launched browser, answering the Windows User-Agent when every tab presents it and
+  // mTuner: installs the browser identity (mtuner/browserIdentity.ts) on a launched browser, answering the Windows User-Agent when every tab presents it and
   // null otherwise. It never rejects.
   readonly installIdentity: (browser: Browser) => Promise<Nullable<string>>;
 

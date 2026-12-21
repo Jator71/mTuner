@@ -792,7 +792,7 @@ export function setupProfileRoutes(app: Express): void {
       }
 
       // Use the first profile key for the filename when exporting a single profile; fall back to a generic name for multi-profile packs or empty lists.
-      const filename = ((profileKeys.length === 1) ? profileKeys[0] : undefined) ?? "prismcast";
+      const filename = ((profileKeys.length === 1) ? profileKeys[0] : undefined) ?? "mtuner";
 
       res.setHeader("Content-Type", "application/json");
       res.setHeader("Content-Disposition", "attachment; filename=\"" + filename + "-service-pack.json\"");

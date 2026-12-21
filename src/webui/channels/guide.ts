@@ -5,13 +5,13 @@
  */
 
 import { GUIDE_IDS, GUIDE_NONE_LABEL } from "../../routes/root/guidePanel.shared.ts";
-import type { GuideChannelOption, GuideChannelRow, GuideSource, GuideState } from "../../manorcast/guide/guide.shared.ts";
-import { compareGuideOptions, rankGuideOptions } from "../../manorcast/guide/guideRank.shared.ts";
+import type { GuideChannelOption, GuideChannelRow, GuideSource, GuideState } from "../../mtuner/guide/guide.shared.ts";
+import { compareGuideOptions, rankGuideOptions } from "../../mtuner/guide/guideRank.shared.ts";
 import { escapeHtml, html, joinMarkup } from "../../utils/rules/markup.shared.ts";
 import { extractErrorMessage, readBody, sendBodiless, sendJson, thrownMessage } from "../kit/answers.ts";
 import type { Answer } from "../kit/answers.ts";
 import { CHANNELS_SUBTAB_GROUP } from "../../routes/root/tabGroups.shared.ts";
-import { GUIDE_XMLTV_PATH } from "../../manorcast/guide/guide.shared.ts";
+import { GUIDE_XMLTV_PATH } from "../../mtuner/guide/guide.shared.ts";
 import type { Markup } from "../../utils/rules/markup.shared.ts";
 import type { Nullable } from "../../types/common.shared.ts";
 import { copyToClipboard } from "../kit/clipboard.ts";

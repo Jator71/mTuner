@@ -348,7 +348,7 @@ describe("GET /config/export - sorted-key attachment round-trips the current con
     const response = await fetch(urlFor("/config/export"));
 
     assert.equal(response.status, 200, "the export responds 200");
-    assert.equal(response.headers.get("content-disposition"), "attachment; filename=\"prismcast-config.json\"",
+    assert.equal(response.headers.get("content-disposition"), "attachment; filename=\"mtuner-config.json\"",
       "the export sets the attachment disposition with the documented filename");
     assert.ok((response.headers.get("content-type") ?? "").includes("application/json"), "the export is served as JSON");
 
