@@ -5,7 +5,10 @@ All notable changes to this project will be documented in this file.
 mTuner (called mCast from 0.2.4 to 0.3.8, and ManorCast before that) is numbered on its own, by generation: 0.1 was the private fork of PrismCast 1.14, and 0.2 is this public fork of PrismCast 2.0.1. The 1.x and 2.x
 entries below the mTuner, mCast and ManorCast ones are HJD's, for the PrismCast releases mTuner is built on.
 
-## 0.3.13 (unreleased)
+## 0.3.14 (unreleased)
+  * Fix: **a captured channel could spin forever in Jellyfin** over MPEG-TS (`/playlist/mpegts`), directly or through mSuite. The captured video didn't say its frame rate, so when a capture's frames came unevenly, Jellyfin's FFmpeg took it for 90,000 frames a second and never caught up. mTuner now writes a frame rate into captured H.264 and HEVC video. HLS and streams passed through from a site are unchanged.
+
+## 0.3.13 (2026-12-21)
   * New: **mTuner runs on Windows without Docker**, and as a Node.js install on macOS and Linux. Each release now carries an npm package, and one command installs it. See **Install on Windows** in the README. It uses the machine's own Google Chrome and graphics chip, and `mtuner service install` starts it when you log in.
   * Change: **dedicated tuners are greyed out where they can't run**, with the reason beside them: **Dedicated Tuners** and **Dedicated-Screen Channels** in Settings, and **Use dedicated tuner** on a channel. That is Windows, macOS, and a Linux machine without Xvfb. A choice brought over from a machine that has tuners is kept, and the Dashboard shows no tuner count.
   * Change: **Browser Identity** and **Windows Identity Sites** are greyed out on Windows, where Chrome already is Windows Chrome.

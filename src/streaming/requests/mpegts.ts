@@ -391,7 +391,7 @@ async function serveMpegTsStream(streamId: number, channelName: string, req: Req
 
       res.end();
     }
-  }, stream.streamIdStr);
+  }, stream.streamIdStr, (stream.identity.mode === "native") ? null : (initSource.includes("hvcC") ? "hevc" : "h264"));
 
   // Suppress errors from writing to a closed FFmpeg stdin. This can happen during cleanup when the capture stream closes before we stop writing.
   remuxer.stdin.on("error", () => {
