@@ -8,6 +8,7 @@
  * filesystem scenarios without spawning real probe processes.
  */
 
+import type { CaptureCodec, Nullable } from "../../types/index.ts";
 import type { Readable, Writable } from "node:stream";
 import type { ChildProcess } from "node:child_process";
 import { LOG } from "../logging/logger.ts";
@@ -400,9 +401,15 @@ function spawnFFmpegProcess({ args, ffmpegBin, label, onError, streamId }: {
  * The output flags emit ATSC-conventional MPEG-TS resembling a real HDHomeRun CONNECT DUO so Plex's transcoder makes the right assumptions about stream structure
  * (PID assignments, PAT/PMT frequency). Container metadata only - the actual A/V data is untouched by -c copy.
  *
+ * mTuner: a capture's video also gets a frame rate written into its parameter sets. Chrome's encoder writes none, and a capture's frames are a few milliseconds
+ * off an even rhythm, so FFmpeg-based players such as Jellyfin can't work the rate out, take the 90 kHz clock for it, and encode 90,000 frames a second. The value
+ * only has to be sane: players time each frame by its own timestamp. A tick rate of 60 is what makes FFmpeg assume 60 fps, enough for every capture, where the
+ * nominal 120 for H.264 at 60 fps would make it assume 120.
+ *
+ * @param captureCodec - The codec of a capture's video, or null for video that keeps the parameter sets its site made.
  * @returns The FFmpeg argv array (excluding the binary itself).
  */
-export function buildMpegTsRemuxerArgs(): string[] {
+export function buildMpegTsRemuxerArgs(captureCodec: Nullable<CaptureCodec> = null): string[] {
 
   return [
     ...FFMPEG_INPUT_FLAGS,
@@ -410,6 +417,7 @@ export function buildMpegTsRemuxerArgs(): string[] {
     "-f", "mp4",
     "-i", "pipe:0",
     "-c", "copy",
+    ...((captureCodec === null) ? [] : [ "-bsf:v", captureCodec + "_metadata=tick_rate=60" ]),
     ...MPEGTS_OUTPUT_FLAGS,
     // Write MPEG-TS to stdout.
     "pipe:1"
@@ -491,13 +499,15 @@ export function spawnFFmpegWithArgs({ args, ffmpegBin, label, onError }: { args:
  * @param ffmpegBin - The absolute path to the FFmpeg binary (typically the result of resolveFFmpegPath()).
  * @param onError - Callback invoked when FFmpeg exits unexpectedly or encounters an error.
  * @param streamId - Optional stream identifier for logging.
+ * @param captureCodec - The codec of a capture's video, or null for a site's own stream.
  * @returns FFmpeg process wrapper with stdin, stdout, and kill function.
  */
-export function spawnMpegTsRemuxer(ffmpegBin: string, onError: (error: Error) => void, streamId?: string): FFmpegProcess {
+export function spawnMpegTsRemuxer(ffmpegBin: string, onError: (error: Error) => void, streamId?: string,
+  captureCodec: Nullable<CaptureCodec> = null): FFmpegProcess {
 
   return spawnFFmpegProcess({
 
-    args: buildMpegTsRemuxerArgs(),
+    args: buildMpegTsRemuxerArgs(captureCodec),
     ffmpegBin,
     label: "MPEG-TS remuxer",
     onError,

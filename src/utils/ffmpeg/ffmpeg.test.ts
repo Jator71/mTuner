@@ -456,6 +456,19 @@ describe("buildMpegTsRemuxerArgs", () => {
     assert.equal(args[args.indexOf("-pcr_period") + 1], "40");
   });
 
+  test("gives a capture's video a frame rate, and leaves a site's own video alone", () => {
+
+    for(const codec of [ "h264", "hevc" ] as const) {
+
+      const args = buildMpegTsRemuxerArgs(codec);
+
+      assert.equal(args[args.indexOf("-bsf:v") + 1], codec + "_metadata=tick_rate=60");
+      assert.ok(args.indexOf("-bsf:v") > args.indexOf("-i"), "as an output option");
+    }
+
+    assert.ok(!buildMpegTsRemuxerArgs().includes("-bsf:v"));
+  });
+
   test("ends with pipe:1 so output goes to stdout", () => {
 
     const args = buildMpegTsRemuxerArgs();
