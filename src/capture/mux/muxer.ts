@@ -79,6 +79,27 @@ export interface SampleRepeat {
   readonly track: "audio" | "video";
 }
 
+/**
+ * mTuner: a recording's sound carrying times too far from its picture's to be played beside it, as the muxer met it.
+ */
+export interface AudioMisplaced {
+
+  // The signed distance in milliseconds: the audio sample's timestamp less the newest video sample's, positive when the sound is ahead.
+  readonly offsetMs: number;
+}
+
+// mTuner: the event a muxer emits with an AudioMisplaced, once per recording, the one spelling of its name for the muxer and every listener.
+export const AUDIO_MISPLACED_EVENT = "audioMisplaced";
+
+/* mTuner: how far, in microseconds, an audio sample may lie from the newest video sample and still count as sound that arrived. Sound far behind the picture is
+ * dropped as captured before the first key, and sound far ahead is held for a picture that never comes, so either way every fragment carries the picture alone
+ * while the audio keeps arriving. The bound is past the several seconds the capture's audio queue can hold, so a late worker is no misplacement.
+ */
+const AUDIO_MISPLACED_US = 10000000;
+
+// mTuner: how recent, in milliseconds, the picture's last arrival must be for the distance to be judged. A paused picture leaves its sound ahead of it.
+const PICTURE_FRESH_MS = 1000;
+
 // The event a muxer emits with a SampleRepeat for each sample a track drops as a repeat, the one spelling of its name for the muxer and every listener.
 export const SAMPLE_REPEAT_EVENT = "sampleRepeat";
 
@@ -152,7 +173,8 @@ export interface SampleMuxerOptions {
  */
 export interface SampleMuxer extends Transform {
 
-  // Answers when each track's last sample frame arrived, read at the call. A repeat the track dropped counts, because a frame arrived.
+  // Answers when each track's last sample frame arrived, read at the call. A repeat the track dropped counts, because a frame arrived. mTuner: an audio sample
+  // placed too far from the picture to be played does not count, so the monitor's audio stall check reads such a recording as one without sound.
   readonly lastSampleArrivals: () => TrackArrivals;
 
   // Settles with the startup skew the recording worker measured on its own clock - its first read of the audio stream less its first read of the video stream,
@@ -211,6 +233,8 @@ export function createSampleMuxer(options: SampleMuxerOptions): SampleMuxer {
   let audioDescription: { bitsPerSecond: number; config: Buffer } | null = null;
   let ended = false;
   let initWritten = false;
+  let lastVideoUs: number | null = null;
+  let misplacedReported = false;
   let open: OpenFragment | null = null;
   let sequence = 0;
   let videoDescription: Buffer | null = null;
@@ -334,7 +358,19 @@ export function createSampleMuxer(options: SampleMuxerOptions): SampleMuxer {
           throw new Error("The recording sent an audio sample before its description.");
         }
 
-        arrivals.audio = clock.monotonic();
+        const now = clock.monotonic();
+        const offsetUs = ((lastVideoUs !== null) && (arrivals.video !== null) && ((now - arrivals.video) < PICTURE_FRESH_MS)) ? (frame.timestampUs - lastVideoUs) : 0;
+
+        if(Math.abs(offsetUs) <= AUDIO_MISPLACED_US) {
+
+          arrivals.audio = now;
+        } else if(!misplacedReported) {
+
+          const misplaced: AudioMisplaced = { offsetMs: offsetUs / MICROSECONDS_PER_MILLISECOND };
+
+          misplacedReported = true;
+          muxer.emit(AUDIO_MISPLACED_EVENT, misplaced);
+        }
 
         const placed = audio.place(frame);
 
@@ -406,6 +442,7 @@ export function createSampleMuxer(options: SampleMuxerOptions): SampleMuxer {
         }
 
         arrivals.video = clock.monotonic();
+        lastVideoUs = frame.timestampUs;
 
         const placed = video.place(frame);
 

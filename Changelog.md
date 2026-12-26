@@ -10,6 +10,7 @@ entries below the mTuner, mCast and ManorCast ones are HJD's, for the PrismCast 
   * Change: the channel number is also sent as `tvg-chno`, which Emby and other players read, beside `channel-number` for Channels DVR.
   * Change: `tvc-guide-stationid` is sent only for a Gracenote station ID, which is digits. An ID such as `bbc_adventure` there made Channels DVR look for a station that doesn't exist.
   * New: mHub and mGuide can correct a channel's name, number, logo, IDs and tags in mTuner, once you approve it there.
+  * Fix: **a captured channel could play or record without sound for as long as it ran**, with nothing in the log. When a capture's sound carries times far from its picture's, none of it can be written beside the picture, but mTuner counted it as sound that arrived. It now says so in the log and starts a fresh capture after a few seconds, as it does when the sound stops.
 
 ## 0.3.15 (unreleased)
   * New: **Force Capture for a whole source.** Channels > Services has a **Force Capture** card with a switch for each source your channels use, such as Xumo, Pluto or Hulu, and how many channels it covers. Turn one on and every channel on that source is captured, channels you add later included, with nothing to change on each channel. It applies from the next tune, and only to that source: a channel's other sources stream as before. Turning it off puts every channel back as it was. A source whose **Stream Method** you set yourself keeps that choice.

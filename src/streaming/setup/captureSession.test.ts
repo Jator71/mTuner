@@ -14,8 +14,8 @@
  * the clock's line at the level its method earns and the stream context it is written in.
  */
 
-import { AUDIO_GAP_EVENT, SAMPLE_REPEAT_EVENT, VIDEO_GAP_EVENT, VIDEO_RATE_EVENT } from "../../capture/index.ts";
-import type { AudioGap, CaptureStream, ResolvedEncoder, SampleRepeat, VideoClock, VideoGap, VideoRate } from "../../capture/index.ts";
+import { AUDIO_GAP_EVENT, AUDIO_MISPLACED_EVENT, SAMPLE_REPEAT_EVENT, VIDEO_GAP_EVENT, VIDEO_RATE_EVENT } from "../../capture/index.ts";
+import type { AudioGap, AudioMisplaced, CaptureStream, ResolvedEncoder, SampleRepeat, VideoClock, VideoGap, VideoRate } from "../../capture/index.ts";
 import { LOG, getStreamId, initDebugFilter, runWithStreamContext } from "../../utils/index.ts";
 import { describe, test } from "node:test";
 import { EventEmitter } from "node:events";
@@ -43,6 +43,7 @@ interface Rig {
   pipedTo: () => Nullable<CaptureStream>;
   rawCaptureStream: CaptureStream;
   reportGap: (gap: AudioGap) => void;
+  reportMisplaced: (misplaced: AudioMisplaced) => void;
   reportRepeat: (repeat: SampleRepeat) => void;
   reportSkew: (skewMs: number) => void;
   reportVideoClock: (videoClock: VideoClock) => void;
@@ -96,7 +97,7 @@ function createRig(options: { encoder?: ResolvedEncoder; startDestroyed?: boolea
     },
 
     encoder,
-    on: (event: string, listener: (payload: AudioGap | Error | SampleRepeat | VideoGap | VideoRate) => void): unknown => errors.on(event, listener),
+    on: (event: string, listener: (payload: AudioGap | AudioMisplaced | Error | SampleRepeat | VideoGap | VideoRate) => void): unknown => errors.on(event, listener),
     startSkewMs: skew.promise,
     stopped: stopped.promise,
     videoClock: videoClock.promise
@@ -123,6 +124,7 @@ function createRig(options: { encoder?: ResolvedEncoder; startDestroyed?: boolea
     pipedTo: (): Nullable<CaptureStream> => pipedTo,
     rawCaptureStream,
     reportGap: (gap: AudioGap): void => { errors.emit(AUDIO_GAP_EVENT, gap); },
+    reportMisplaced: (misplaced: AudioMisplaced): void => { errors.emit(AUDIO_MISPLACED_EVENT, misplaced); },
     reportRepeat: (repeat: SampleRepeat): void => { errors.emit(SAMPLE_REPEAT_EVENT, repeat); },
     reportSkew: (skewMs: number): void => { skew.resolve(skewMs); },
     reportVideoClock: (clock: VideoClock): void => { videoClock.resolve(clock); },
@@ -497,6 +499,18 @@ describe("createCaptureSession - the audio gaps", () => {
     assert.equal(warnings[0]?.streamId, "nbc-gap", "in the stream's own context");
     assert.equal(warnings[0].args[1], 2413, "carrying the gap");
     assert.equal(warnings[0].args[2], 2400, "and the silence inserted for it");
+  });
+
+  test("logs sound placed away from the picture once at warn level, naming the distance and the side", (t) => {
+
+    const warn = t.mock.method(LOG, "warn", () => undefined);
+    const rig = createRig();
+
+    createCaptureSession({ rawCaptureStream: rig.rawCaptureStream });
+    rig.reportMisplaced({ offsetMs: 3600400 });
+    rig.reportMisplaced({ offsetMs: -12000 });
+
+    assert.deepEqual(warn.mock.calls.map((call) => (call.arguments as unknown[]).slice(1)), [ [ 3600, "ahead of" ], [ 12, "behind" ] ]);
   });
 
   test("logs a gap that inserted no silence once at debug level under streaming:capture, and nothing at warn level", (t) => {
