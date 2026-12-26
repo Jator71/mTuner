@@ -87,7 +87,8 @@ export interface ChannelIdentity {
 export interface ChannelServiceBinding {
 
   // mTuner: how this source streams, set on a source the user added to a channel. True always captures the page, false uses the site's own stream where mTuner
-  // can (native HLS, or LG Channels passthrough when that mode is on), and absent follows the channel's Force capture. A channel's sources can so stream by
+  // can (native HLS, or LG Channels passthrough when that mode is on), and absent follows the channel's Force capture and its source's Force Capture switch.
+  // A channel's sources can so stream by
   // different methods, an LG Channels source passed through beside a Pluto TV source captured. Only stored when set (sparse storage).
   capture?: boolean;
 

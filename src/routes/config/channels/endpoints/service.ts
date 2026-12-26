@@ -10,8 +10,8 @@
  */
 
 import { ANCHORS_MESSAGE, RANKING_CHOICE_MESSAGE, UNHELD_CHANNEL_MESSAGE, isAnchorRecord, isRankingChoice, refuseSourceNames } from "./crud.ts";
-import type { AutomaticLoginBody, AutomaticLoginSave, AutomaticRankingBody, AutomaticRankingSave, LoginPanel, ServiceAnchorBody, ServiceAnchorSave, ServiceOrderBody,
-  ServiceOrderSave, ServicesPanelRead, SourceOrdersReset, SourceOrdersRestore } from "./service.shared.ts";
+import type { AutomaticLoginBody, AutomaticLoginSave, AutomaticRankingBody, AutomaticRankingSave, CaptureSourceBody, CaptureSourceSave, LoginPanel,
+  ServiceAnchorBody, ServiceAnchorSave, ServiceOrderBody, ServiceOrderSave, ServicesPanelRead, SourceOrdersReset, SourceOrdersRestore } from "./service.shared.ts";
 import type { ChannelAvailability, TuneWalk } from "../../../../config/services/services.ts";
 import { ConfigurationRejectedError, settleProcessWrites } from "../../../../config/settings/configuration.ts";
 import type { Express, Request, Response } from "express";
@@ -23,8 +23,8 @@ import { agreeing, plural } from "../../../../utils/rules/words.shared.ts";
 import { automaticLoginLabel, generateLoginPanel, generateServicesLink, generateServicesPanel } from "../servicesPanel.ts";
 import { channelsPrevious, readSignedRecord } from "../../http/signedRecord.ts";
 import { choiceNames, getAllServiceTags, getCanonicalKey, getChannelAvailability, getChannelSource, getResolvedChannel, getServiceMeta, getServiceOrder,
-  hasOwnOrder, listChannelSources, mutateAutomaticLoginService, mutateAutomaticRanking, mutateServiceAnchor, mutateServiceOrder, offersAutomaticLogin,
-  readTuneWalk } from "../../../../config/services/services.ts";
+  hasOwnOrder, listCaptureSources, listChannelSources, mutateAutomaticLoginService, mutateAutomaticRanking, mutateCaptureSource, mutateServiceAnchor,
+  mutateServiceOrder, offersAutomaticLogin, readTuneWalk } from "../../../../config/services/services.ts";
 import { getChannelListing, getUserChannels } from "../../../../config/channels/userChannels.ts";
 import { mutateChannelsRecorded, restoreChannelsWrite } from "../../../../config/channels/store/undo.ts";
 import type { ChannelSourceChoice } from "../../../../types/index.ts";
@@ -59,6 +59,9 @@ export const ANCHOR_NEEDS_LIST_MESSAGE = "Save your order to anchor a service.";
 
 // The sentence the automatic login endpoint refuses a service with when the Services tab offers it no automatic login switch.
 export const AUTOMATIC_LOGIN_UNOFFERED_MESSAGE = "mTuner offers no automatic login for that service.";
+
+// mTuner: the sentence the Force Capture endpoint refuses a source with when no channel uses it and its switch is off.
+export const UNKNOWN_CAPTURE_SOURCE_MESSAGE = "The source must be one your channels use.";
 
 /**
  * What a save of a channel's sources posts, as the API Reference names it: each field the save changes, a field it leaves out keeping what is stored. No page
@@ -469,6 +472,45 @@ export function registerServiceRoutes(app: Express): void {
 
       sendErrorResponse(res, error, "save the " + automaticLoginLabel(service) + " switch");
     }
+  }));
+
+  // mTuner: POST /config/capture-sources - Turn Force Capture on or off for one source, for every channel's source on it that has no stream method of its own.
+  app.post("/config/capture-sources", route("save the Force Capture switch", async (req: Request, res: Response) => {
+
+    const body = readRequestBody<UntrustedBody<CaptureSourceBody>>(req, res);
+
+    if(!body) {
+
+      return;
+    }
+
+    const { enabled } = body;
+    const id = readTextField(body.source);
+
+    if(typeof enabled !== "boolean") {
+
+      sendValidationError(res, ENABLED_NOT_BOOLEAN_MESSAGE);
+
+      return;
+    }
+
+    // Every listed channel counts here, a disabled one too, so a source can be set up before its channels are turned on.
+    const source = listCaptureSources(getChannelListing().map(({ key }) => key)).find((listed) => listed.id === id);
+
+    if(!source) {
+
+      sendValidationError(res, UNKNOWN_CAPTURE_SOURCE_MESSAGE);
+
+      return;
+    }
+
+    const { persisted } = await mutateCaptureSource(id, enabled);
+
+    LOG.info("Force capture was turned %s for %s.", enabled ? "on" : "off", source.name);
+
+    // No row shows how a source streams, so the patch carries none of them and only keeps the page's counts with the panel.
+    sendSuccess(res, { data: { enabled, panelHtml: generateServicesPanel(), source: id } satisfies CaptureSourceSave, patch: buildChannelTablePatch([]),
+      persistenceWarning: persisted ? undefined : UNSAVED_CHANGE_WARNING });
   }));
 
   // GET /config/services-panel - The Services panel, which the Services tab reads afresh after a save whose request failed, since the server may have taken that

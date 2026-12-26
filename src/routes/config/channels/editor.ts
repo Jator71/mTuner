@@ -13,10 +13,10 @@ import type { DemotionReason, RankInputs, RankKey, ServiceMeta, SourceRow } from
 import { EDITOR_TABS, SOURCES_VIEW_MARKS, generateSourceLines, rankingDetail, sourcesViewWords } from "./editor.shared.ts";
 import type { EditorTab, SourceLine } from "./editor.shared.ts";
 import { HELD_NONE_MS, RECENT_FAILURE_MS } from "../../../config/services/demotion.ts";
-import { NEW_CUSTOM_SOURCE, compareRankedSources, getChannelAvailability, getChannelServiceLabel, getChannelSource, getDefaultSourceRows,
+import { NEW_CUSTOM_SOURCE, captureSourceOf, compareRankedSources, getChannelAvailability, getChannelServiceLabel, getChannelSource, getDefaultSourceRows,
   getDemotionReasons, getRecentFailurePhrase, getResolvedChannel, getServiceMeta, getServiceOrder, getSourceLabel, getSourceRows, getStreamLimitReading,
-  getUnlistedSources, hasOwnOrder, hasPredefinedSuffix, isAutomaticRanking, isServiceAnchored, isSourceAnchored, listChannelSources, readRankedInputs, readTuneWalk,
-  resolveSourceIcon } from "../../../config/services/services.ts";
+  getUnlistedSources, hasOwnOrder, hasPredefinedSuffix, isAutomaticRanking, isCaptureSource, isServiceAnchored, isSourceAnchored, listChannelSources,
+  readRankedInputs, readTuneWalk, resolveSourceIcon } from "../../../config/services/services.ts";
 import type { TabBarDescription, TabMarkup } from "../../kit/pageWrapper.ts";
 import { channelHealthSentence, formField, generateChannelFieldGroups, generateChannelSelectorField, generateProfileDropdown, generateTextField,
   readChannelRecord, resolveChannelRowInputs } from "./table.ts";
@@ -405,7 +405,8 @@ function generateSourceSettings({ canonicalKey, isOriginal, isUserAdded, profile
       id: "edit-capture-" + source.key,
       name: sourceFieldName({ field: "capture", sourceKey: source.key }),
       options: [
-        { label: "Follow the channel's Force capture", selected: channel?.capture === undefined, value: "" },
+        { label: (channel && isCaptureSource(captureSourceOf(channel))) ? ("Follow Force Capture (on for " + source.label + ")") : "Follow the channel's Force capture",
+          selected: channel?.capture === undefined, value: "" },
         { label: "Capture", selected: channel?.capture === true, value: "true" },
         { label: "Site stream", selected: channel?.capture === false, value: "false" }
       ]

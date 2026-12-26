@@ -64,6 +64,11 @@ export function generateServicesStyles(): string {
     ".service-example-name { flex: none; color: var(--text-secondary); }",
     ".service-example-walk { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 4px 6px; }",
 
+    // mTuner: the Force Capture card's switches, in as many columns as fit, and its heading set apart from the list's card above it.
+    ".services-panel-main > .card + h2 { margin-top: 18px; }",
+    ".capture-sources { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); align-self: stretch; gap: 12px 20px; margin: 0; " +
+      "padding: 0; list-style: none; }",
+
     // A box or a switch beside its words, the words taking a press for it.
     ".export-option-label { display: flex; align-items: center; gap: 10px; cursor: pointer; }",
 

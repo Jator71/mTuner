@@ -3,10 +3,12 @@
  * lgPassthrough.test.ts: Tests for serving LG Channels in passthrough mode.
  */
 
+import { afterEach, describe, test } from "node:test";
 import { buildLgRelayArgs, lgPassthroughChannelId } from "./lgPassthrough.ts";
-import { describe, test } from "node:test";
+import { CONFIG } from "../../config/settings/configuration.ts";
 import type { ResolvedChannel } from "../../types/index.ts";
 import assert from "node:assert/strict";
+import { captureSourceOf } from "../../config/services/services.ts";
 
 const SHARE = "https://lgchannels.com/?" + Buffer.from("target=detail&chId=wildearthus_wildearthus_US&caller=linkcopy").toString("base64");
 
@@ -18,6 +20,11 @@ function source(channel: Omit<ResolvedChannel, "name">): { channel: ResolvedChan
 
 describe("lgPassthroughChannelId", () => {
 
+  afterEach(() => {
+
+    CONFIG.channels.captureSources = [];
+  });
+
   test("passes through an LG first source, and nothing else", () => {
 
     assert.equal(lgPassthroughChannelId([source({ url: SHARE })]), "wildearthus_wildearthus_US");
@@ -27,6 +34,14 @@ describe("lgPassthroughChannelId", () => {
   test("never passes through a channel locked to capture", () => {
 
     assert.equal(lgPassthroughChannelId([source({ forceCapture: true, url: SHARE })]), null);
+  });
+
+  test("never passes through while LG Channels' Force Capture switch is on, unless the source has a stream method of its own", () => {
+
+    CONFIG.channels.captureSources = [captureSourceOf({ url: SHARE })];
+
+    assert.equal(lgPassthroughChannelId([source({ url: SHARE })]), null);
+    assert.equal(lgPassthroughChannelId([source({ capture: false, url: SHARE })]), "wildearthus_wildearthus_US");
   });
 });
 

@@ -34,6 +34,7 @@ const PROCESS_FIELD_TABLE = {
   "channels.anchoredServices": { kind: "state", reactivity: "live" },
   "channels.automaticLoginServices": { kind: "state", reactivity: "live" },
   "channels.automaticRanking": { kind: "state", reactivity: "live" },
+  "channels.captureSources": { kind: "state", reactivity: "live" },
   "channels.channelSortDirection": { kind: "state", reactivity: "live" },
   "channels.channelSortField": { kind: "state", reactivity: "live" },
   "channels.disabledPredefined": { kind: "state", reactivity: "live" },

@@ -1,11 +1,11 @@
 /* Copyright(C) 2024-2026, HJD (https://github.com/hjdhjd). All rights reserved.
  *
  * saves.ts: The Services tab's controls that save as they change: the automatic-ranking switch, each service's anchor and each service's automatic login switch,
- * with the note a login switch opens. Each shows its own new state, so a save that lands says nothing more.
+ * with the note a login switch opens, and each source's Force Capture switch. Each shows its own new state, so a save that lands says nothing more.
  */
 
-import type { AutomaticLoginBody, AutomaticLoginSave, AutomaticRankingBody, AutomaticRankingSave, ServiceAnchorBody, ServiceAnchorSave }
-  from "../../routes/config/channels/endpoints/service.shared.ts";
+import type { AutomaticLoginBody, AutomaticLoginSave, AutomaticRankingBody, AutomaticRankingSave, CaptureSourceBody, CaptureSourceSave, ServiceAnchorBody,
+  ServiceAnchorSave } from "../../routes/config/channels/endpoints/service.shared.ts";
 import { LOGIN_NOTE_OPEN_CLASS, SERVICE_CONTROL, serviceControlSelector } from "../../routes/config/channels/servicesPanel.shared.ts";
 import { ancestorOf, attributeOf, elementIn, parseMarkup } from "../kit/dom.ts";
 import { createImmediateSave, readAcceptedServicesPanel, serviceRowOf, serviceTagOf, servicesSection } from "./saveQueue.ts";
@@ -15,6 +15,9 @@ import { setDisclosure } from "../kit/controls.ts";
 
 // The selector of a service row's automatic login switch.
 const LOGIN_SWITCH = serviceControlSelector(SERVICE_CONTROL.marks.login);
+
+// mTuner: the selector of a source's Force Capture switch.
+const CAPTURE_SWITCH = "[data-capture-source]";
 
 // The automatic-ranking switch. A refusal leaves the box to the panel the queue puts back, which holds the choice the server last answered with, whatever the change
 // refused asked for, and a failed request to the panel the queue reads afresh, which holds the choice the server holds.
@@ -48,6 +51,28 @@ const loginSave = createImmediateSave<AutomaticLoginSave>({
   restore: restoreLoginSwitches,
   url: "/config/automatic-login"
 });
+
+// mTuner: each source's Force Capture switch, keyed by its source. With no list saved the queue puts back no panel, so its restore sets the boxes from the panel
+// last accepted, as the login switches' does.
+const captureSave = createImmediateSave<CaptureSourceSave>({
+
+  body: (source, enabled) => ({ enabled, source } satisfies CaptureSourceBody),
+  failure: () => "Failed to save the Force Capture switch",
+  restore: restoreCaptureSwitches,
+  url: "/config/capture-sources"
+});
+
+// Set every Force Capture switch to the state the panel last accepted holds for it.
+function restoreCaptureSwitches(): void {
+
+  const accepted = parseMarkup(document, readAcceptedServicesPanel());
+  const held = new Map(Array.from(accepted.querySelectorAll(CAPTURE_SWITCH), (box) => [ box.getAttribute("data-capture-source"), box.hasAttribute("checked") ]));
+
+  for(const box of servicesSection().querySelectorAll<HTMLInputElement>(CAPTURE_SWITCH)) {
+
+    box.checked = held.get(box.getAttribute("data-capture-source")) ?? box.checked;
+  }
+}
 
 /**
  * Reads the label a service's automatic login switch carries, the words its failure names the switch by.
@@ -102,6 +127,14 @@ export function startImmediateSaves(): void {
     if(target instanceof HTMLInputElement) {
 
       rankingSave.save("enabled", target.checked);
+    }
+  });
+
+  registerAction(ACTIONS.saveCaptureSource, (target) => {
+
+    if(target instanceof HTMLInputElement) {
+
+      captureSave.save(attributeOf(target, "data-capture-source"), target.checked);
     }
   });
 

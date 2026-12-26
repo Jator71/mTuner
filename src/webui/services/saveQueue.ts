@@ -89,7 +89,7 @@ export type OrderChange = "first" | ServiceListChange;
 /**
  * The route a control of the tab that saves as it changes posts to, which tells its entries apart from every other kind.
  */
-export type ControlRoute = "/config/automatic-login" | "/config/automatic-ranking" | "/config/service-anchors";
+export type ControlRoute = "/config/automatic-login" | "/config/automatic-ranking" | "/config/capture-sources" | "/config/service-anchors";
 
 /**
  * A control of the tab that saves as it changes, as createImmediateSave builds it.

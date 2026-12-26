@@ -13,7 +13,7 @@ import type { MonitorCallbacks, MonitorStreamInfo } from "../recovery/monitor/co
 import type { Nullable, PixelSize, ResolvedChannel, ResolvedSiteProfile, UrlValidationResult } from "../../types/index.ts";
 import { createPageWithCapture, defaultCreatePageWithCaptureDeps, disposePage } from "./pageCapture.ts";
 import { getProfileForChannel, getProfileForUrl, resolveProfile } from "../../config/profiles/profiles.ts";
-import { getServiceDisplayName, hasPredefinedSuffix } from "../../config/services/services.ts";
+import { getServiceDisplayName, hasPredefinedSuffix, isCaptureForced } from "../../config/services/services.ts";
 import type { CaptureSession } from "./captureSession.ts";
 import type { ManifestInterceptorHandle } from "../../browser/network/manifestInterceptor.ts";
 import type { Page } from "puppeteer-core";
@@ -24,7 +24,6 @@ import type { VideoBitrateMode } from "../../capture/index.ts";
 import { adjudicateChannelSelection } from "./channelPlayback.ts";
 import { getCachedEncryption } from "../../native/probe.ts";
 import { isCaptureFailure } from "./captureProbe.ts";
-import { isCaptureForced } from "../../config/channels/channelIdentity.ts";
 import { isHeldChannel } from "../../config/channels/predefinedChannels.ts";
 import { isKnownProfile } from "../../config/profiles/userProfiles.ts";
 import { isLgChannelsUrl } from "../../providers/lgchannels/address.ts";

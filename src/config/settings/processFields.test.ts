@@ -83,6 +83,7 @@ describe("reactivity classification", () => {
     [ "channels.anchoredServices", "live" ],
     [ "channels.automaticLoginServices", "live" ],
     [ "channels.automaticRanking", "live" ],
+    [ "channels.captureSources", "live" ],
     [ "channels.channelSortDirection", "live" ],
     [ "channels.channelSortField", "live" ],
     [ "channels.disabledPredefined", "live" ],
@@ -283,6 +284,7 @@ describe("the fields the process writes are kept and restored by their known ans
     "channels.anchoredServices": EMPTY_ARRAY_DEFAULT,
     "channels.automaticLoginServices": EMPTY_ARRAY_DEFAULT,
     "channels.automaticRanking": FALSE_DEFAULT,
+    "channels.captureSources": EMPTY_ARRAY_DEFAULT,
     "channels.channelSortDirection": [
       [ false, "asc" ], [ true, "asc" ], [ true, "x" ], [ true, "name" ], [ false, "asc" ], [ false, "asc" ], [ false, "asc" ], [ false, "asc" ], [ false, "asc" ]
     ],
