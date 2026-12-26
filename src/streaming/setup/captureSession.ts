@@ -38,8 +38,8 @@
  * the FULL-teardown entry point: tab replacement disposes the old session and constructs a fresh one rather than mutating a live session in place.
  */
 
-import { AUDIO_GAP_EVENT, SAMPLE_REPEAT_EVENT, VIDEO_GAP_EVENT, VIDEO_RATE_EVENT } from "../../capture/index.ts";
-import type { AudioGap, CaptureStream, RepeatBytes, ResolvedEncoder, SampleRepeat, VideoClock, VideoGap, VideoRate } from "../../capture/index.ts";
+import { AUDIO_GAP_EVENT, AUDIO_MISPLACED_EVENT, SAMPLE_REPEAT_EVENT, VIDEO_GAP_EVENT, VIDEO_RATE_EVENT } from "../../capture/index.ts";
+import type { AudioGap, AudioMisplaced, CaptureStream, RepeatBytes, ResolvedEncoder, SampleRepeat, VideoClock, VideoGap, VideoRate } from "../../capture/index.ts";
 import { LOG, formatError, logCaptureLoad } from "../../utils/index.ts";
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { FMP4SegmenterResult } from "../packaging/fmp4Segmenter.ts";
@@ -231,6 +231,14 @@ export function createCaptureSession(options: CreateCaptureSessionOptions): Capt
       Math.round(gap.filledMs));
 
     logCaptureLoad();
+  }));
+
+  // mTuner: sound whose times lie too far from the picture's reaches no player, so the monitor's audio stall check replaces the tab. The line says why, because
+  // the sound did arrive. The listener is bound to the context the session was created in, as the audio gap's is.
+  rawCaptureStream.on(AUDIO_MISPLACED_EVENT, AsyncLocalStorage.bind(({ offsetMs }: AudioMisplaced): void => {
+
+    LOG.warn("The capture's sound carries times %ds %s its picture's, so none of it reaches players.", Math.round(Math.abs(offsetMs) / 1000),
+      (offsetMs > 0) ? "ahead of" : "behind");
   }));
 
   /* Each pause the capture extension's video pump met in its input, one line per pause, counted and summed for the capture's closing lines. The pump reports

@@ -17,8 +17,8 @@
 
 import { AUDIO_DESCRIPTION, FRAME_KIND, VIDEO_DESCRIPTION, audioFrame, boxAt, childBox, descriptionFrames, makeSampleFrame, readTraf, videoFrame,
   walkBoxes } from "./mux.helpers.ts";
-import { AUDIO_GAP_EVENT, SAMPLE_REPEAT_EVENT, VIDEO_GAP_EVENT, VIDEO_RATE_EVENT, createSampleMuxer } from "./muxer.ts";
-import type { AudioGap, SampleRepeat, VideoGap, VideoRate } from "./muxer.ts";
+import { AUDIO_GAP_EVENT, AUDIO_MISPLACED_EVENT, SAMPLE_REPEAT_EVENT, VIDEO_GAP_EVENT, VIDEO_RATE_EVENT, createSampleMuxer } from "./muxer.ts";
+import type { AudioGap, AudioMisplaced, SampleRepeat, VideoGap, VideoRate } from "./muxer.ts";
 import type { WalkedBox, WalkedTraf } from "./mux.helpers.ts";
 import { describe, test } from "node:test";
 import type { Clock } from "homebridge-plugin-utils";
@@ -921,6 +921,53 @@ describe("createSampleMuxer - each track's last arrival", () => {
 
     assert.deepEqual(driver.muxer.lastSampleArrivals(), { audio: keyAt + 500, video: keyAt + 1500 }, "a repeat stamps its track too");
     assert.deepEqual(driver.errors, [], "and nothing was refused");
+  });
+
+  for(const [ side, offsetUs ] of [ [ "ahead of", 3600000000 ], [ "behind", -3600000000 ] ] as const) {
+
+    test("stamps no audio arrival for sound an hour " + side + " the picture, none of which is written, and reports it once", async () => {
+
+      const clock = new TestClock();
+      const driver = createDriver(undefined, clock);
+      const reports: AudioMisplaced[] = [];
+
+      driver.muxer.on(AUDIO_MISPLACED_EVENT, (misplaced: AudioMisplaced) => { reports.push(misplaced); });
+      await driver.write(...descriptionFrames());
+
+      for(let at = 0; at < (4 * SECOND_US); at += STEP_US) {
+
+        clock.advance(STEP_US / 1000);
+        // eslint-disable-next-line no-await-in-loop -- each frame arrives at its own reading of the clock.
+        await driver.write(videoFrame(FIRST_KEY_US + at, (at % SECOND_US) === 0, STEP_US), audioFrame(FIRST_KEY_US + offsetUs + at, STEP_US));
+      }
+
+      const fragments = fragmentsOf(driver.output());
+
+      assert.ok(fragments.length > 0, "the picture is written");
+      assert.ok(fragments.every((fragment) => fragment.audio.samples.length === 0), "and none of the sound");
+      assert.deepEqual(driver.muxer.lastSampleArrivals(), { audio: null, video: clock.monotonic() }, "so the sound does not read as arriving");
+      assert.deepEqual(reports, [{ offsetMs: offsetUs / 1000 }], "reported once, with its distance");
+    });
+  }
+
+  test("stamps sound that goes on past a paused picture, and reports nothing", async () => {
+
+    const clock = new TestClock();
+    const driver = createDriver(undefined, clock);
+    const reports: AudioMisplaced[] = [];
+
+    driver.muxer.on(AUDIO_MISPLACED_EVENT, (misplaced: AudioMisplaced) => { reports.push(misplaced); });
+    await driver.write(...descriptionFrames(), videoFrame(FIRST_KEY_US, true));
+
+    for(let at = 0; at < (20 * SECOND_US); at += SECOND_US) {
+
+      // eslint-disable-next-line no-await-in-loop -- each frame arrives at its own reading of the clock.
+      await driver.write(audioFrame(FIRST_KEY_US + at));
+      clock.advance(1000);
+    }
+
+    assert.equal(driver.muxer.lastSampleArrivals().audio, clock.monotonic() - 1000);
+    assert.deepEqual(reports, []);
   });
 
   test("stamps each track's arrival on the monotonic reading when the time of day steps forward an hour and then back an hour", async () => {
