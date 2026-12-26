@@ -122,7 +122,7 @@ const INLINE_EDIT_LABELS: Record<InlineEditField, string> = {
  */
 const CHANNEL_FORM_OPTIONAL_FIELDS = [
 
-  "channelNumber", "channelSelector", "dedicatedTuner", "forceCapture", "guideTitle", "hdhrEnabled", "logoUrl", "profile", "stationId", "tags"
+  "channelNumber", "channelSelector", "dedicatedTuner", "forceCapture", "guideId", "guideTitle", "hdhrEnabled", "logoUrl", "profile", "stationId", "tags"
 ] as const satisfies readonly (keyof ChannelFormValues | "tags")[];
 
 /**
@@ -164,6 +164,7 @@ function parseFormBody(body: Readonly<Record<string, unknown>>): { formValues: C
     // the markup emits keeps the parse and the markup a single contract - a value-less checkbox would post "on" and silently read as unchecked here.
     dedicatedTuner: body["dedicatedTuner"] === "true",
     forceCapture: body["forceCapture"] === "true",
+    guideId: sanitizeString(readTextField(body["guideId"])),
     guideTitle: sanitizeString(readTextField(body["guideTitle"])),
     hdhrEnabled: body["hdhrEnabled"] !== "false",
     logoUrl: sanitizeString(readTextField(body["logoUrl"])),
@@ -326,6 +327,11 @@ function buildUserChannelFromForm(formValues: ChannelFormValues, tags: readonly 
     name: formValues.name,
     url: formValues.url
   };
+
+  if(formValues.guideId) {
+
+    channel.guideId = formValues.guideId;
+  }
 
   if(formValues.guideTitle) {
 

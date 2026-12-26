@@ -10,6 +10,7 @@
 import type { Express } from "express";
 import { registerBrowseRoutes } from "./endpoints/browse.ts";
 import { registerBulkRoutes } from "./endpoints/bulk.ts";
+import { registerCorrectionRoutes } from "./endpoints/corrections.ts";
 import { registerCrudRoutes } from "./endpoints/crud.ts";
 import { registerImportExportRoutes } from "./endpoints/importExport.ts";
 import { registerPredefinedRoutes } from "./endpoints/predefined.ts";
@@ -26,6 +27,7 @@ export function setupChannelRoutes(app: Express): void {
 
   registerBrowseRoutes(app);
   registerBulkRoutes(app);
+  registerCorrectionRoutes(app);
   registerCrudRoutes(app);
   registerImportExportRoutes(app);
   registerPredefinedRoutes(app);

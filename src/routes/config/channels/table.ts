@@ -407,7 +407,7 @@ interface AdvancedFieldOptions {
 
   // Set of field names the user has explicitly customized (presence in stored deltas, on either canonical or active variant entry). Drives each field's
   // changed dot and per-field reset button. Independent of value comparison - storage provenance is the single source of truth. Field names use the form-input
-  // names (channelNumber, channelSelector, forceCapture, guideTitle, hdhrEnabled, logoUrl, stationId, tags). Omit for forms with no predefined baseline (add,
+  // names (channelNumber, channelSelector, forceCapture, guideId, guideTitle, hdhrEnabled, logoUrl, stationId, tags). Omit for forms with no predefined baseline (add,
   // user-created).
   customizedFields?: ReadonlySet<string>;
 
@@ -420,6 +420,7 @@ interface AdvancedFieldOptions {
     channelSelector?: string;
     dedicatedTuner?: string;
     forceCapture?: string;
+    guideId?: string;
     guideTitle?: string;
     hdhrEnabled?: string;
     logoUrl?: string;
@@ -432,6 +433,9 @@ interface AdvancedFieldOptions {
 
   // Whether the channel is locked to screen capture, skipping native HLS extraction. Defaults to false.
   forceCapture?: boolean;
+
+  // Current guide ID value (empty string for none).
+  guideIdValue?: string;
 
   // Current guide title value (empty string for none).
   guideTitleValue?: string;
@@ -507,6 +511,7 @@ interface ChannelFieldGroups {
   readonly channelNumber: Markup[];
 
   // The guide title field.
+  readonly guideId: Markup[];
   readonly guideTitle: Markup[];
 
   // The lineup fields: the tags, the HDHomeRun toggle and force capture.
@@ -527,7 +532,8 @@ interface ChannelFieldGroups {
  */
 export function generateChannelFieldGroups(idPrefix: string, options: AdvancedFieldOptions = {}): ChannelFieldGroups {
 
-  const { channelNumberValue = "", dedicatedTuner = false, forceCapture = false, guideTitleValue = "", hdhrEnabled = true, logoUrlValue = "", showHints = true,
+  const { channelNumberValue = "", dedicatedTuner = false, forceCapture = false, guideIdValue = "", guideTitleValue = "",
+    hdhrEnabled = true, logoUrlValue = "", showHints = true,
     stationIdValue = "", tagsValue = "" } = options;
   const lineup: Markup[] = [];
 
@@ -535,11 +541,17 @@ export function generateChannelFieldGroups(idPrefix: string, options: AdvancedFi
   const escapedPrefix = escapeHtml(idPrefix);
 
   // Station ID.
-  const stationIdHint = showHints ? html("Optional Gracenote station ID for guide data (tvc-guide-stationid).") : undefined;
+  const stationIdHint = showHints ? html("Optional Gracenote station ID, digits only, for guide data (tvc-guide-stationid).") : undefined;
   const defs = options.defaults;
   const customized = options.customizedFields;
   const stationId = generateTextField(idPrefix + "-stationId", "stationId", "Station ID", stationIdValue,
     { defaultValue: defs?.stationId, hint: stationIdHint, isCustomized: customized?.has("stationId"), placeholder: showHints ? "e.g., 12345" : undefined });
+
+  // mTuner: the ID the channel has in the guide players read.
+  const guideIdHint = showHints ?
+    html("Optional ID of the channel in your guide, such as its mGuide shell ID (tvg-id). Left empty, the station ID is used, then the key.") : undefined;
+  const guideId = generateTextField(idPrefix + "-guideId", "guideId", "Guide ID", guideIdValue,
+    { defaultValue: defs?.guideId, hint: guideIdHint, isCustomized: customized?.has("guideId"), placeholder: showHints ? "e.g., bbc_adventure" : undefined });
 
   // Guide title override. When set, this value replaces the channel name in the M3U playlist's tvg-name attribute and guide placeholder airings.
   const guideTitleHint = showHints ? html("Optional title for guide display. When set, overrides the channel name in the M3U playlist (tvg-name).") : undefined;
@@ -672,7 +684,7 @@ export function generateChannelFieldGroups(idPrefix: string, options: AdvancedFi
     lineup.push(html("<div class=\"hint\">", escapeHtml(dedicatedHint), "</div>"));
   }
 
-  return { channelNumber, guideTitle, lineup, logoUrl, stationId };
+  return { channelNumber, guideId, guideTitle, lineup, logoUrl, stationId };
 }
 
 /**
@@ -695,7 +707,7 @@ export function formField(lines: readonly Markup[], full = false): Markup[] {
  */
 function generateAdvancedFields(idPrefix: string, options: AdvancedFieldOptions = {}): Markup[] {
 
-  const { channelNumber, guideTitle, lineup, logoUrl, stationId } = generateChannelFieldGroups(idPrefix, options);
+  const { channelNumber, guideId, guideTitle, lineup, logoUrl, stationId } = generateChannelFieldGroups(idPrefix, options);
   const advancedId = escapeHtml(idPrefix + "-advanced");
 
   /* The section is a details element, so the browser opens and closes it by its summary, from the keyboard, and states whether it is open. The summary holds a
@@ -710,6 +722,7 @@ function generateAdvancedFields(idPrefix: string, options: AdvancedFieldOptions 
       isCustomized: options.customizedFields?.has("channelSelector"), showHints: options.showHints })),
     ...formField(channelNumber),
     ...formField(stationId),
+    ...formField(guideId),
     ...formField(guideTitle),
     ...formField(logoUrl, true),
     html("</div>"),

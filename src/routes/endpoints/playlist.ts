@@ -15,8 +15,9 @@ import { PLAYLIST_FILTER } from "./playlist.shared.ts";
 import type { StreamPathKind } from "../../utils/index.ts";
 import { GUIDE_XMLTV_PATH } from "../../mtuner/guide/guide.shared.ts";
 import { escapeM3uAttribute } from "../../utils/m3u.ts";
-import { getGuidedChannelKeys, hasGuideSources } from "../../mtuner/guide/guide.ts";
+import { isGracenoteId, resolveGuideIds } from "../../mtuner/guide/guideId.ts";
 import { getAllChannels } from "../../config/channels/userChannels.ts";
+import { hasGuideSources } from "../../mtuner/guide/guide.ts";
 import { getProfileForChannel } from "../../config/profiles/profiles.ts";
 import { sendValidationError } from "../config/http/envelope.ts";
 import { tagsMatch } from "../../config/channels/tags.ts";
@@ -186,9 +187,9 @@ export function generatePlaylistContent(baseUrl: string, { direction, fallbackOf
 
   const channels = getAllChannels();
 
-  // mTuner: with guide sources set, the header points players at the merged XMLTV guide and each channel with a guide carries its key as tvg-id, the channel id
-  // the guide lists it under.
-  const guided = getGuidedChannelKeys();
+  // mTuner: every channel carries as tvg-id the ID it goes by in a guide, whether mTuner's own or one the player reads elsewhere, such as mGuide's. With guide
+  // sources set, the header points players at mTuner's merged guide, which lists the channels under the same IDs.
+  const guideIds = resolveGuideIds(channels);
   const guideUrl = baseUrl + GUIDE_XMLTV_PATH;
   const lines = [ hasGuideSources() ? ("#EXTM3U url-tvg=\"" + escapeM3uAttribute(guideUrl) + "\" x-tvg-url=\"" + escapeM3uAttribute(guideUrl) + "\"") : "#EXTM3U", "" ];
   const sortField = sort ?? CONFIG.channels.channelSortField;
@@ -236,17 +237,18 @@ export function generatePlaylistContent(baseUrl: string, { direction, fallbackOf
     const displayName = channel.guideTitle ?? channel.name ?? name;
     const streamUrl = baseUrl + streamPath(kind, name) + ((fallbackOff && (kind === "hls")) ? "?fallback=off" : "");
 
-    // Build the EXTINF line with required channel-id attribute and tvg-name for the friendly display name. Include channel-number when the user has specified one,
-    // tvc-guide-stationid for Gracenote guide data when a stationId is defined, tvg-shift for EPG time offset, tvg-logo for custom channel logos, and group-title
+    // Build the EXTINF line with required channel-id attribute and tvg-name for the friendly display name. Include channel-number, for Channels DVR,
+    // and tvg-chno, for other players, when the user has specified one, tvc-guide-stationid when the stationId is a Gracenote one, tvg-shift for EPG time offset, tvg-logo for custom channel logos, and group-title
     // for organizational tags (semicolon-delimited for IPTV middleware compatibility). Every user-controlled attribute value flows through escapeM3uAttribute so
     // an embedded double-quote, backslash, or line break cannot terminate the attribute early or break the EXTINF line. Structurally server-controlled values
     // (the channel key, numeric channelNumber and tvgShift, and the fixed placeholders constant) skip the helper because validation guarantees they cannot carry
     // those characters.
-    const channelNumberAttr = channel.channelNumber ? " channel-number=\"" + String(channel.channelNumber) + "\"" : "";
+    const channelNumberAttr = channel.channelNumber ?
+      (" channel-number=\"" + String(channel.channelNumber) + "\" tvg-chno=\"" + String(channel.channelNumber) + "\"") : "";
     const groupTitleAttr = (effectiveTags.length > 0) ? " group-title=\"" + escapeM3uAttribute(effectiveTags.join(";")) + "\"" : "";
     const logoAttr = channel.logoUrl ? " tvg-logo=\"" + escapeM3uAttribute(channel.logoUrl) + "\"" : "";
-    const stationIdAttr = channel.stationId ? " tvc-guide-stationid=\"" + escapeM3uAttribute(channel.stationId) + "\"" : "";
-    const tvgIdAttr = guided.has(name) ? " tvg-id=\"" + name + "\"" : "";
+    const stationIdAttr = isGracenoteId(channel.stationId) ? " tvc-guide-stationid=\"" + escapeM3uAttribute(channel.stationId) + "\"" : "";
+    const tvgIdAttr = " tvg-id=\"" + escapeM3uAttribute(guideIds.get(name) ?? name) + "\"";
     const tvgShiftAttr = (channel.tvgShift !== undefined) ? " tvg-shift=\"" + String(channel.tvgShift) + "\"" : "";
 
     // For channels without EPG data, emit tvc-guide-tags so Channels DVR's Automatic Channels can filter on them. Static page channels also get
@@ -254,7 +256,7 @@ export function generatePlaylistContent(baseUrl: string, { direction, fallbackOf
     let tvcTagsAttr = "";
     let tvcPlaceholdersAttr = "";
 
-    if(!channel.stationId) {
+    if(!isGracenoteId(channel.stationId)) {
 
       if(effectiveTags.length > 0) {
 

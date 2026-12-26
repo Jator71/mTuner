@@ -21,7 +21,7 @@ describe("M3U_FIELDS", () => {
     // would change the playlist-reload nudge policy across the codebase.
     assert.deepEqual(
       [...M3U_FIELDS].toSorted(),
-      [ "channelNumber", "guideTitle", "logoUrl", "name", "stationId", "tags", "tvgShift" ]
+      [ "channelNumber", "guideId", "guideTitle", "logoUrl", "name", "stationId", "tags", "tvgShift" ]
     );
   });
 });

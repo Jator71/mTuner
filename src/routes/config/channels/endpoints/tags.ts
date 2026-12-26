@@ -29,7 +29,7 @@ const TAG_NAME_EXPRESSION = new RegExp("^" + TAG_NAME_PATTERN + "$");
  * @param tag - The tag name to validate. Caller is expected to have already trimmed whitespace.
  * @returns The user-facing validation error, or undefined when valid.
  */
-function validateTagName(tag: string): string | undefined {
+export function validateTagName(tag: string): string | undefined {
 
   if(tag.length === 0) {
 

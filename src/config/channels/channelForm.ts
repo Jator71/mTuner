@@ -48,6 +48,7 @@ export interface ChannelFormValues {
   readonly channelSelector: string;
   readonly dedicatedTuner: boolean;
   readonly forceCapture: boolean;
+  readonly guideId: string;
   readonly guideTitle: string;
   readonly hdhrEnabled: boolean;
   readonly logoUrl: string;
@@ -68,7 +69,7 @@ export type ChannelBindingValues = Pick<ChannelFormValues, "channelSelector" | "
  */
 const FORM_SCALAR_FIELDS = [
 
-  "channelNumber", "channelSelector", "dedicatedTuner", "forceCapture", "guideTitle", "hdhrEnabled", "logoUrl", "name", "profile", "stationId", "url"
+  "channelNumber", "channelSelector", "dedicatedTuner", "forceCapture", "guideId", "guideTitle", "hdhrEnabled", "logoUrl", "name", "profile", "stationId", "url"
 ] as const satisfies readonly (keyof ResolvedChannel & keyof ChannelDelta)[];
 
 type FormScalarField = (typeof FORM_SCALAR_FIELDS)[number];

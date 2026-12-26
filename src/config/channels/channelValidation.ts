@@ -353,6 +353,11 @@ export function validateImportedChannels(data: unknown, isKnownProfile: (name: s
     }
 
     // The identity fields the edit form writes import too, so a file exported with a custom logo, guide title, tags or lineup choice comes back with them.
+    if((typeof channelData["guideId"] === "string") && (channelData["guideId"].trim() !== "")) {
+
+      channel.guideId = sanitizeString(channelData["guideId"]).trim();
+    }
+
     if((typeof channelData["guideTitle"] === "string") && (channelData["guideTitle"].trim() !== "")) {
 
       channel.guideTitle = sanitizeString(channelData["guideTitle"]);

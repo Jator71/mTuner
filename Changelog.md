@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 mTuner (called mCast from 0.2.4 to 0.3.8, and ManorCast before that) is numbered on its own, by generation: 0.1 was the private fork of PrismCast 1.14, and 0.2 is this public fork of PrismCast 2.0.1. The 1.x and 2.x
 entries below the mTuner, mCast and ManorCast ones are HJD's, for the PrismCast releases mTuner is built on.
 
+## 0.3.16 (unreleased)
+  * New: **the playlist lines up with mGuide's guide.** Each channel now carries the ID it has in the guide as `tvg-id`, so a player that reads mTuner's playlist and mGuide's `guide.xml` can pair them by itself. A channel has a **Guide ID** field for it. Left empty, the station ID is used, so channels whose **Station ID** already holds an mGuide ID, such as `bbc_adventure`, need no change. mTuner's own `/epg.xml` uses the same IDs. **Players that read mTuner's guide directly may need their channels matched to the guide once more.**
+  * Change: the channel number is also sent as `tvg-chno`, which Emby and other players read, beside `channel-number` for Channels DVR.
+  * Change: `tvc-guide-stationid` is sent only for a Gracenote station ID, which is digits. An ID such as `bbc_adventure` there made Channels DVR look for a station that doesn't exist.
+  * New: mHub and mGuide can correct a channel's name, number, logo, IDs and tags in mTuner, once you approve it there.
+
 ## 0.3.15 (unreleased)
   * New: **Force Capture for a whole source.** Channels > Services has a **Force Capture** card with a switch for each source your channels use, such as Xumo, Pluto or Hulu, and how many channels it covers. Turn one on and every channel on that source is captured, channels you add later included, with nothing to change on each channel. It applies from the next tune, and only to that source: a channel's other sources stream as before. Turning it off puts every channel back as it was. A source whose **Stream Method** you set yourself keeps that choice.
 

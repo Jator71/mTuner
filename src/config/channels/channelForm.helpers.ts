@@ -28,6 +28,7 @@ export function makeForm(overrides: Partial<ChannelFormValues> = {}): ChannelFor
     channelSelector: "",
     dedicatedTuner: false,
     forceCapture: false,
+    guideId: "",
     guideTitle: "",
     hdhrEnabled: true,
     logoUrl: "",
