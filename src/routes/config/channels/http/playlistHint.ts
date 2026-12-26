@@ -22,7 +22,8 @@ import { tagsEqual } from "../../../../config/channels/channelForm.ts";
  * so those two can report a change the playlist does not actually show. playlistHintForChange holds both full channel records, so it compares the tags field the
  * way the playlist renders it rather than by presence alone.
  */
-export const M3U_FIELDS = [ "channelNumber", "guideTitle", "logoUrl", "name", "stationId", "tags", "tvgShift" ] as const satisfies readonly (keyof ResolvedChannel)[];
+export const M3U_FIELDS = [ "channelNumber", "guideId", "guideTitle", "logoUrl", "name", "stationId", "tags",
+  "tvgShift" ] as const satisfies readonly (keyof ResolvedChannel)[];
 
 /**
  * Returns PLAYLIST_HINT when a stored channel entry contains any M3U-affecting fields, otherwise an empty string. Used when reverting or removing an override to

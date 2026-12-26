@@ -596,6 +596,7 @@ export function generateChannelEditor(key: string, profiles: readonly ProfileInf
       channelNumber: resetValueOf(customizations, "channelNumber"),
       dedicatedTuner: resetValueOf(customizations, "dedicatedTuner"),
       forceCapture: resetValueOf(customizations, "forceCapture"),
+      guideId: resetValueOf(customizations, "guideId"),
       guideTitle: resetValueOf(customizations, "guideTitle"),
       hdhrEnabled: resetValueOf(customizations, "hdhrEnabled"),
       logoUrl: resetValueOf(customizations, "logoUrl"),
@@ -603,6 +604,7 @@ export function generateChannelEditor(key: string, profiles: readonly ProfileInf
       tags: resetValueOf(customizations, "tags")
     } : undefined,
     forceCapture: channel.forceCapture === true,
+    guideIdValue: channel.guideId ?? "",
     guideTitleValue: channel.guideTitle ?? "",
     hdhrEnabled: getEffectiveHdhrEnabled(channel),
     logoUrlValue: channel.logoUrl ?? "",
@@ -660,6 +662,7 @@ export function generateChannelEditor(key: string, profiles: readonly ProfileInf
       })),
       ...formField(identityFields.channelNumber),
       ...formField(identityFields.stationId),
+      ...formField(identityFields.guideId),
       ...formField(identityFields.guideTitle),
       ...formField(identityFields.logoUrl, true),
       html("</div>"),

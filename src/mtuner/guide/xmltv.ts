@@ -41,6 +41,7 @@ export interface XmltvSummary {
  */
 export interface MatchCandidate {
 
+  readonly guideId?: string;
   readonly guideTitle?: string;
   readonly key: string;
   readonly name?: string;
@@ -264,7 +265,7 @@ export function normalizeChannelName(name: string): string {
  */
 export function matchGuideChannel(candidate: MatchCandidate, index: GuideIndex): Nullable<string> {
 
-  const byKey = index.byId.get(candidate.key.toLowerCase());
+  const byKey = (candidate.guideId ? index.byId.get(candidate.guideId.toLowerCase()) : undefined) ?? index.byId.get(candidate.key.toLowerCase());
 
   if(byKey) {
 

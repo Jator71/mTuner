@@ -58,6 +58,7 @@ describe("setupChannelRoutes", () => {
     const expected: { method: CapturedRoute["method"]; path: string }[] = [
       // browse.ts
       { method: "post", path: "/config/channels/modify" },
+      { method: "post", path: "/config/channels/corrections" },
       // bulk.ts
       { method: "post", path: "/config/channels/auto-number" },
       { method: "post", path: "/config/channels/hdhr-bulk" },
@@ -117,6 +118,6 @@ describe("setupChannelRoutes", () => {
     setupChannelRoutes(app);
 
     // Lock the current route count so any drift surfaces as a clear test diff.
-    assert.equal(routes.length, 35, "the channel-config routes are the expected ones and no other");
+    assert.equal(routes.length, 36, "the channel-config routes are the expected ones and no other");
   });
 });

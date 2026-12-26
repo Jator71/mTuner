@@ -16,13 +16,14 @@ import { createFileStore } from "../../config/persistence.ts";
 import { getAllChannels } from "../../config/channels/userChannels.ts";
 import path from "node:path";
 import { randomBytes } from "node:crypto";
+import { resolveGuideIds } from "./guideId.ts";
 import { systemClock } from "homebridge-plugin-utils";
 import { timeoutSignal } from "../../utils/waits/delay.ts";
 
 /* Each source's last download is kept, unpacked, in the guide folder as <id>.xml, and the channels it lists are held in memory for matching. The merged guide
  * is built from those files when a player asks for it and the matches or the sources have moved since the last build, and kept as epg.xml beside them, so a
  * restart serves the last guide at once. Matching reads the sources in the order they are listed: a person's pick for a channel wins, then the first source
- * whose channel matches the mTuner channel's key, Gracenote station id or name.
+ * whose channel matches the mTuner channel's guide ID, key, Gracenote station id or name.
  */
 
 // The largest guide file mTuner downloads or takes as an upload, in bytes.
@@ -548,7 +549,8 @@ export function resolveGuideRows(): GuideChannelRow[] {
     for(const source of settings.sources) {
 
       const index = indexes.get(source.id);
-      const found = index ? matchGuideChannel({ guideTitle: channel.guideTitle, key, name: channel.name, stationId: channel.stationId }, index) : null;
+      const found = index ? matchGuideChannel({ guideId: channel.guideId, guideTitle: channel.guideTitle, key, name: channel.name,
+        stationId: channel.stationId }, index) : null;
 
       if(found) {
 
@@ -562,20 +564,6 @@ export function resolveGuideRows(): GuideChannelRow[] {
   }
 
   return rows;
-}
-
-/**
- * Lists the keys of the channels that have a guide, which the playlists mark with a tvg-id.
- * @returns The keys.
- */
-export function getGuidedChannelKeys(): ReadonlySet<string> {
-
-  if(settings.sources.length === 0) {
-
-    return new Set();
-  }
-
-  return new Set(resolveGuideRows().filter((row) => row.match !== null).map((row) => row.key));
 }
 
 /**
@@ -598,7 +586,8 @@ export function getGuideState(): GuideState {
 }
 
 /**
- * Builds the merged guide's text: a channel element for each mTuner channel with a guide, named by its key with its own name first, then the programmes of the
+ * Builds the merged guide's text: a channel element for each mTuner channel with a guide, named by its guide ID, the playlist's tvg-id, with its own name first,
+ * then the programmes of the
  * guide channel it matches.
  * @param rows - How each channel resolves.
  * @param readSource - Reads a source's cached XMLTV text.
@@ -608,6 +597,7 @@ export function getGuideState(): GuideState {
 export async function buildMergedGuide(rows: readonly GuideChannelRow[], readSource: (id: string) => Promise<string>, now: number): Promise<string> {
 
   const channels = getAllChannels();
+  const guideIds = resolveGuideIds(channels);
   const head = [ "<?xml version=\"1.0\" encoding=\"UTF-8\"?>", "<!DOCTYPE tv SYSTEM \"xmltv.dtd\">",
     "<tv generator-info-name=\"mTuner\" generator-info-url=\"https://github.com/Jator71/mTuner\">" ];
   const body: string[] = [];
@@ -624,12 +614,14 @@ export async function buildMergedGuide(rows: readonly GuideChannelRow[], readSou
     const icon = [ guideChannel?.icon, channels[row.key]?.logoUrl ].find((value) => (value !== undefined) && (value.length > 0)) ?? "";
     const names = [ row.name, ...(guideChannel?.displayNames ?? []).filter((name) => name !== row.name) ];
 
-    head.push("  <channel id=\"" + escapeXml(row.key) + "\">", ...names.map((name) => "    <display-name>" + escapeXml(name) + "</display-name>"),
+    const id = guideIds.get(row.key) ?? row.key;
+
+    head.push("  <channel id=\"" + escapeXml(id) + "\">", ...names.map((name) => "    <display-name>" + escapeXml(name) + "</display-name>"),
       ...(icon ? ["    <icon src=\"" + escapeXml(icon) + "\" />"] : []), "  </channel>");
 
     const targets = bySource.get(row.match.sourceId) ?? new Map<string, string[]>();
 
-    targets.set(row.match.id, [ ...(targets.get(row.match.id) ?? []), row.key ]);
+    targets.set(row.match.id, [ ...(targets.get(row.match.id) ?? []), id ]);
     bySource.set(row.match.sourceId, targets);
   }
 
@@ -657,8 +649,9 @@ export async function getMergedGuidePath(): Promise<string> {
 
   const rows = resolveGuideRows();
   const hour = Math.floor(systemClock.now() / 3600000);
+  const guideIds = resolveGuideIds(getAllChannels());
   const signature = JSON.stringify([ hour, settings.sources.map((source) => [ source.id, source.fetchedAt ]),
-    rows.map((row) => [ row.key, row.name, row.match?.sourceId, row.match?.id ]) ]);
+    rows.map((row) => [ guideIds.get(row.key), row.name, row.match?.sourceId, row.match?.id ]) ]);
   const file = path.join(getGuideDirectory(), MERGED_FILE);
 
   while(building) {

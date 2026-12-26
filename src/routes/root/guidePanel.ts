@@ -39,8 +39,8 @@ export function generateGuidePanel(): Markup {
     section("guide-address-title", html("Guide Link"), html(), html(
       "<div class=\"card guide-card\"><div class=\"guide-address-row\"><code id=\"", GUIDE_IDS.address, "\" class=\"guide-address\"></code>",
       "<button type=\"button\" class=\"btn btn-tinted btn-sm\" id=\"", GUIDE_IDS.copyAddress, "\">Copy</button></div>",
-      "<p class=\"guide-note\">XMLTV guide for every channel with a match below. The HLS and MPEG-TS playlists name it in their header (url-tvg) and tag ",
-      "each matched channel with a tvg-id, so most players find it on their own.</p></div>")),
+      "<p class=\"guide-note\">XMLTV guide for every channel with a match below. The HLS and MPEG-TS playlists name it in their header (url-tvg) and give ",
+      "each channel the tvg-id it has there, so most players find it on their own.</p></div>")),
 
     section("guide-sources-title", html("Guide Sources"), html("<label class=\"guide-refresh\">", GUIDE_REFRESH_LABEL, " <select id=\"",
       GUIDE_IDS.refresh, "\">", ...refreshOptions, "</select></label>"), html(

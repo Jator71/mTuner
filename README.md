@@ -214,13 +214,28 @@ Chromium. Both settings take effect when Chrome next starts (restart the contain
 - **Sources:** add an XMLTV URL (plain `.xml` or gzipped `.xml.gz`) or upload a file. URL sources refresh every 6, 12, 24 or 48 hours (12 by default),
   and **Refresh** downloads one now. A failed download keeps the last good copy. mTuner ships no guide and fetches none on its own: add only guide data you are
   allowed to use.
-- **Matching:** each channel matches automatically, in this order: an XMLTV channel id equal to the channel's key, its Gracenote station ID (including
+- **Matching:** each channel matches automatically, in this order: an XMLTV channel id equal to the channel's **Guide ID** or key, its Gracenote station ID (including
   Schedules Direct style `I<station id>` ids), then its name. ABC, CBS, NBC, FOX, PBS and The CW match the local affiliate
   whose display names include the network's full name ("NATIONAL BROADCASTING COMPANY" and so on). Where two sources match, the higher one in the list wins. In the channel table you can pick a
   guide channel yourself, choose **No guide**, or go back to **Use Auto**.
-- **Players:** once a source is added, both playlists name the guide in their header (`url-tvg` and `x-tvg-url`) and give each matched channel
-  `tvg-id="<channel key>"`, which is the channel id in `/epg.xml`. Jellyfin, Emby and most IPTV players pick it up from the playlist; in Plex or Channels DVR,
+- **Players:** once a source is added, both playlists name the guide in their header (`url-tvg` and `x-tvg-url`) and give each channel
+  its `tvg-id`, which is the channel id in `/epg.xml`. Jellyfin, Emby and most IPTV players pick it up from the playlist; in Plex or Channels DVR,
   add the `/epg.xml` link as the XMLTV guide source.
+
+**Guide ID.** Each channel has a **Guide ID** field, sent as `tvg-id`: the ID it has in the guide your player reads. Left empty, it is the station ID, and without
+one the channel's key. With mGuide it is the ID of the channel's XML shell, so a player can read mTuner's playlist together with mGuide's `guide.xml` and pair
+them by itself. The playlists use these fields:
+
+| Attribute | What it holds |
+| --- | --- |
+| `channel-id` | the channel's key, which never changes |
+| `tvg-id` | the guide ID, the channel's ID in the XMLTV guide |
+| `channel-number`, `tvg-chno` | the channel number, under the name Channels DVR reads and the one other players read |
+| `tvg-name`, `tvg-logo` | the name and logo |
+| `tvc-guide-stationid` | the Gracenote station ID, only when it is one (digits) |
+| `group-title` | the channel's tags, separated by `;` |
+
+mHub and mGuide can correct these details in mTuner, except the key, with `POST /config/channels/corrections` (see **API** on the Help page).
 
 Settings are in `guide.json` in the data folder, and each source's last download is in `guide/`.
 

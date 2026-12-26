@@ -15,6 +15,9 @@ import { getChannelListing } from "../../config/channels/userChannels.ts";
  */
 interface ChannelEntry {
 
+  // The ID the channel has in the guide players read, when it has one of its own.
+  guideId?: string;
+
   // Numeric channel number for guide matching in Channels DVR and Plex.
   channelNumber?: number;
 
@@ -68,7 +71,7 @@ export function setupChannelsEndpoint(app: Express): void {
       };
 
       // Add optional fields only when present.
-      const optionalFields = [ "channelNumber", "channelSelector", "profile", "stationId" ] as const;
+      const optionalFields = [ "channelNumber", "channelSelector", "guideId", "profile", "stationId" ] as const;
 
       for(const field of optionalFields) {
 
