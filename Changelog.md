@@ -5,7 +5,10 @@ All notable changes to this project will be documented in this file.
 mTuner (called mCast from 0.2.4 to 0.3.8, and ManorCast before that) is numbered on its own, by generation: 0.1 was the private fork of PrismCast 1.14, and 0.2 is this public fork of PrismCast 2.0.1. The 1.x and 2.x
 entries below the mTuner, mCast and ManorCast ones are HJD's, for the PrismCast releases mTuner is built on.
 
-## 0.3.14 (unreleased)
+## 0.3.15 (unreleased)
+  * New: **Force Capture for a whole source.** Channels > Services has a **Force Capture** card with a switch for each source your channels use, such as Xumo, Pluto or Hulu, and how many channels it covers. Turn one on and every channel on that source is captured, channels you add later included, with nothing to change on each channel. It applies from the next tune, and only to that source: a channel's other sources stream as before. Turning it off puts every channel back as it was. A source whose **Stream Method** you set yourself keeps that choice.
+
+## 0.3.14 (2026-12-24)
   * Fix: **a captured channel could spin forever in Jellyfin** over MPEG-TS (`/playlist/mpegts`), directly or through mSuite. The captured video didn't say its frame rate, so when a capture's frames came unevenly, Jellyfin's FFmpeg took it for 90,000 frames a second and never caught up. mTuner now writes a frame rate into captured H.264 and HEVC video. HLS and streams passed through from a site are unchanged.
 
 ## 0.3.13 (2026-12-21)

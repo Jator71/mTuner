@@ -192,6 +192,10 @@ export interface ChannelsConfig {
   // that follows the Services tab rather than choosing for itself.
   automaticRanking: boolean;
 
+  // mTuner: the sources whose channels are always captured, each named as captureSourceOf names it: a service by its tag, and any other site by its domain. A
+  // source with a stream method of its own keeps it. An empty array forces capture for no source.
+  captureSources: string[];
+
   // Sort direction for the channels table.
   channelSortDirection: SortDirection;
 

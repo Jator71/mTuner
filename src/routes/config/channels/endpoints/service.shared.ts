@@ -79,6 +79,16 @@ export interface AutomaticLoginSave {
 }
 
 /**
+ * mTuner: what a save of a source's Force Capture switch answers with beside its patch: the switch's state, the Services panel and the source.
+ */
+export interface CaptureSourceSave {
+
+  readonly enabled: boolean;
+  readonly panelHtml: Markup;
+  readonly source: string;
+}
+
+/**
  * What a read of the Services panel answers with beside its patch: the panel.
  */
 export interface ServicesPanelRead {
@@ -118,4 +128,13 @@ export interface AutomaticLoginBody {
 
   readonly enabled: boolean;
   readonly service: string;
+}
+
+/**
+ * mTuner: what a change of a source's Force Capture switch posts: the switch's state, and the source by its service tag or its site's domain.
+ */
+export interface CaptureSourceBody {
+
+  readonly enabled: boolean;
+  readonly source: string;
 }

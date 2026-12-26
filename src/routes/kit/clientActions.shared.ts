@@ -107,6 +107,7 @@ export const ACTIONS = {
   revertChannel: "revert-channel",
   saveAutomaticLogin: "save-automatic-login",
   saveAutomaticRanking: "save-automatic-ranking",
+  saveCaptureSource: "save-capture-source",
   saveProfile: "save-profile",
   saveServiceAnchor: "save-service-anchor",
   saveServiceOrder: "save-service-order",

@@ -102,13 +102,3 @@ export function tuningOf(channel: Pick<ResolvedChannel, "channelSelector" | "pro
 
   return JSON.stringify(TUNING_BINDING_KEYS.map((field) => channel[field] ?? null));
 }
-
-/**
- * mTuner: reports whether a source streams by capturing its page: its own capture method when it sets one, else the channel's Force capture.
- * @param channel - The source's resolved entry.
- * @returns True when the source always captures.
- */
-export function isCaptureForced(channel: Pick<ResolvedChannel, "capture" | "forceCapture">): boolean {
-
-  return (channel.capture ?? channel.forceCapture) === true;
-}

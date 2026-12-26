@@ -1,6 +1,7 @@
 /* Copyright(C) 2024-2026, HJD (https://github.com/hjdhjd). All rights reserved.
  *
- * service.test.ts: Tests for the channel source, service-order, automatic-ranking, service anchor and automatic login endpoints and the Services panel's read. The
+ * service.test.ts: Tests for the channel source, service-order, automatic-ranking, service anchor, automatic login and Force Capture endpoints and the Services panel's
+ * read. The
  * endpoints validate input shape and route to the channel store's mutateChannels, mutateServiceOrder, mutateAutomaticRanking, mutateServiceAnchor and
  * mutateAutomaticLoginService. Each endpoint describe builds the real channel store in a temp data directory, and we drive the validation paths and the success
  * responses with mock req/res against it; a list row and an automatic login row read the unsaved-change warning a success carries when the configuration file
@@ -10,12 +11,13 @@
  */
 
 import { ANCHORED_NOT_BOOLEAN_MESSAGE, ANCHOR_NEEDS_LIST_MESSAGE, AUTOMATIC_LOGIN_UNOFFERED_MESSAGE, ENABLED_NOT_BOOLEAN_MESSAGE, RANKING_NEEDS_LIST_MESSAGE,
-  REPEATED_SERVICE_MESSAGE, UNKNOWN_SERVICE_MESSAGE, registerServiceRoutes } from "./service.ts";
+  REPEATED_SERVICE_MESSAGE, UNKNOWN_CAPTURE_SOURCE_MESSAGE, UNKNOWN_SERVICE_MESSAGE, registerServiceRoutes } from "./service.ts";
 import type { Express, RequestHandler } from "express";
 import { afterEach, beforeEach, describe, test } from "node:test";
 import { format, isDeepStrictEqual } from "node:util";
-import { getChannelSource, getServiceOrder, getTuneWalk, mutateServiceOrder, readTuneWalk, setServiceOrder } from "../../../../config/services/services.ts";
-import { mkdir, mkdtemp, readFile, rm, stat } from "node:fs/promises";
+import { getChannelSource, getResolvedChannel, getServiceOrder, getTuneWalk, isCaptureForced, mutateServiceOrder, readTuneWalk,
+  setServiceOrder } from "../../../../config/services/services.ts";
+import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { CONFIG } from "../../../../config/settings/configuration.ts";
 import { LOG } from "../../../../utils/index.ts";
 import { UNHELD_CHANNEL_MESSAGE } from "./crud.ts";
@@ -108,8 +110,9 @@ describe("registerServiceRoutes", () => {
     assert.ok(routes.find((r) => (r.method === "post") && (r.path === "/config/automatic-ranking")));
     assert.ok(routes.find((r) => (r.method === "post") && (r.path === "/config/service-anchors")));
     assert.ok(routes.find((r) => (r.method === "post") && (r.path === "/config/automatic-login")));
+    assert.ok(routes.find((r) => (r.method === "post") && (r.path === "/config/capture-sources")));
     assert.ok(routes.find((r) => (r.method === "get") && (r.path === "/config/services-panel")));
-    assert.equal(routes.length, 9, "the service routes are these and no other");
+    assert.equal(routes.length, 10, "the service routes are these and no other");
   });
 });
 
@@ -660,6 +663,80 @@ describe("POST /config/service-anchors", () => {
     assert.deepEqual(getTuneWalk("abc"), walk, "the walk stands");
     assert.deepEqual(rows.map(({ key }) => key), ["abc"], "the one row whose badge moved renders again");
     assert.ok(!(rows[0]?.displayRow ?? "").includes(">Own order</span>"), "and it follows the list");
+  });
+});
+
+describe("POST /config/capture-sources", () => {
+
+  let dir: string;
+  let turn: RequestHandler;
+
+  beforeEach(async () => {
+
+    dir = await mkdtemp(path.join(os.tmpdir(), "prismcast-capture-source-test-"));
+    initializeDataDir(dir);
+    await writeFile(path.join(dir, "channels.json"), JSON.stringify({ "movies-one": { name: "Movies One", url: "https://play.xumo.com/live-guide/one" },
+      "movies-two": { name: "Movies Two", url: "https://play.xumo.com/live-guide/two" } }));
+    await initializeUserChannels();
+    CONFIG.channels.captureSources = [];
+
+    const { app, routes } = makeMockApp();
+
+    registerServiceRoutes(app);
+
+    turn = findRoute(routes, "post", "/config/capture-sources");
+  });
+
+  afterEach(async () => {
+
+    CONFIG.channels.captureSources = [];
+    await rm(dir, { force: true, recursive: true });
+    initializeDataDir(await mkdtemp(path.join(os.tmpdir(), "prismcast-capture-source-after-")));
+    await initializeUserChannels();
+  });
+
+  const post = async (body: unknown): Promise<{ readonly answer: Record<string, unknown>; readonly status: unknown }> => {
+
+    const { json, req, res, status } = makeReqRes({ body });
+
+    await turn(req, res, () => undefined);
+
+    return { answer: json.mock.calls[0]?.arguments[0] as Record<string, unknown>, status: status.mock.calls[0]?.arguments[0] };
+  };
+
+  test("one switch captures every channel on the source, is saved to the file, and turns off again", async () => {
+
+    const forced = (): boolean[] => [ "movies-one", "movies-two" ].map((key) => {
+
+      const channel = getResolvedChannel(key);
+
+      return (channel !== undefined) && isCaptureForced(channel);
+    });
+    const saved = async (): Promise<unknown> => (JSON.parse(await readFile(path.join(dir, "config.json"), "utf8")) as {
+      channels?: { captureSources?: unknown };
+    }).channels?.captureSources;
+
+    assert.deepEqual(forced(), [ false, false ], "precondition: neither channel is captured by force");
+
+    const on = await post({ enabled: true, source: "xumo.com" });
+
+    assert.equal(on.answer["success"], true);
+    assert.deepEqual(forced(), [ true, true ]);
+    assert.deepEqual(await saved(), ["xumo.com"]);
+    assert.match(String(on.answer["panelHtml"]), /<input[^>]* checked[^>]*data-capture-source="xumo\.com"[^>]*>.*?Xumo.*?2 channels/);
+
+    await post({ enabled: false, source: "xumo.com" });
+
+    assert.deepEqual(forced(), [ false, false ]);
+  });
+
+  test("a switch that is not true or false, or a source no channel uses, is refused and writes nothing", async () => {
+
+    const refusals = await Promise.all([ { enabled: "true", source: "xumo.com" }, { enabled: true, source: "nowhere.example" }, { enabled: true } ].map(post));
+
+    assert.deepEqual(refusals.map(({ answer, status }) => [ status, answer["error"] ]), [ [ 400, ENABLED_NOT_BOOLEAN_MESSAGE ], [ 400, UNKNOWN_CAPTURE_SOURCE_MESSAGE ],
+      [ 400, UNKNOWN_CAPTURE_SOURCE_MESSAGE ] ]);
+    assert.deepEqual(CONFIG.channels.captureSources, []);
   });
 });
 

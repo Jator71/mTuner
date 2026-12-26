@@ -118,6 +118,9 @@ export interface UserChannelsConfig {
   // Whether automatic ranking orders each channel's sources, for every channel that follows the Services tab.
   automaticRanking?: boolean;
 
+  // mTuner: the sources whose channels are always captured, by service tag or site domain, none by default.
+  captureSources?: string[];
+
   // Sort direction for the channels table.
   channelSortDirection?: string;
 

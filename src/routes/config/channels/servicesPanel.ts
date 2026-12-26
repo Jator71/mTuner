@@ -17,8 +17,8 @@ import { LOGIN_STATE_WORDS, generateAnchorToggle, generateRowGrip, generateWizar
   from "../../kit/components.ts";
 import { SERVICES_PROMPT_IDS, SERVICE_CONTROL, leaveNoticeLabel, ownOrderLabel } from "./servicesPanel.shared.ts";
 import { countOwnOrders, getAllServiceTags, getChannelServiceTags, getEffectiveOrder, getResolvedChannel, getServiceMeta, getServiceOrder, getSourceLabel,
-  getSourceSignInSubject, getTuneWalk, isAutomaticLoginSwitchOn, isChannelWebsite, isServiceAnchored, isUntrackedSource, linksThroughTvProvider, listChannelSources,
-  offersAutomaticLogin, readTuneCut, resolveSignInSubject, resolveSourceIcon } from "../../../config/services/services.ts";
+  getSourceSignInSubject, getTuneWalk, isAutomaticLoginSwitchOn, isCaptureSource, isChannelWebsite, isServiceAnchored, isUntrackedSource, linksThroughTvProvider,
+  listCaptureSources, listChannelSources, offersAutomaticLogin, readTuneCut, resolveSignInSubject, resolveSourceIcon } from "../../../config/services/services.ts";
 import { escapeHtml, html, joinMarkup, serializeAttrs } from "../../../utils/index.ts";
 import { getChannelListing, isVisibleChannel } from "../../../config/channels/userChannels.ts";
 import { CHANNEL_MENU_IDS } from "./menus.shared.ts";
@@ -594,6 +594,28 @@ export function generateUpgradePromptModal(): Markup {
 }
 
 /**
+ * mTuner: renders the Force Capture card's rows, a switch per source the enabled channels use, with how many of them it covers. A switch that is on also says how
+ * many channels keep the site's stream by a stream method of their own.
+ * @param listing - The channel listing.
+ * @returns The rows' HTML.
+ */
+function generateCaptureSources(listing: readonly ChannelListingEntry[]): Markup {
+
+  const rows = listCaptureSources(listing.filter(({ enabled }) => enabled).map(({ key }) => key)).map(({ channels, exceptions, id, name }) => {
+
+    const isOn = isCaptureSource(id);
+    const count = ((channels === 0) ? "No channels" : plural(channels, "channel")) + ((isOn && (exceptions > 0)) ? (", " + String(exceptions) + " on Site stream") : "");
+    const attributes = serializeAttrs({ "aria-label": switchName("Force capture", name), checked: isOn, "class": "form-switch",
+      [ACTION_ATTRIBUTES.change]: ACTIONS.saveCaptureSource, "data-capture-source": id, id: "force-capture-" + id, type: "checkbox" });
+
+    return html("<li><label class=\"export-option-label\"><input", attributes, ">", renderSourcePill(name), "<span class=\"service-count\">", escapeHtml(count),
+      "</span></label></li>");
+  });
+
+  return (rows.length === 0) ? html("<span>Your channels have no sources yet.</span>") : html("<ul class=\"capture-sources\">", joinMarkup(rows), "</ul>");
+}
+
+/**
  * Renders the Services tab: the heading and intro, the list on its card, and a side column holding the automatic-ranking switch, the count of channels with their
  * own order and the examples, each on a card of its own, the switch's card and the examples' each under its section's title. With no list saved the tab opens
  * as the upgrade prompt does, in a note between the intro and the list that says so, names what the list starts with and what saving it leaves out, and offers a
@@ -634,6 +656,14 @@ export function generateServicesPanel(): Markup {
     // tab alone carries the automatic login switches too, whether or not a list is saved, and a refused switch puts back its boxes alone while none is.
     html("<div class=\"card\">"),
     generateServiceList({ idPrefix: "services", ...(notSaved ? {} : { isAnchored: isServiceAnchored }), isAutomaticLoginSwitchOn, listing, offersLogin: true, order }),
+    html("</div>"),
+
+    // mTuner: a switch per source, which captures every channel on it.
+    html("<h2>Force Capture</h2>"),
+    html("<p class=\"services-intro\">Turn on a source to capture its page on every channel that uses it, now and later, instead of using the site's own stream. ",
+      "It applies from the next tune. A source whose Stream Method you set in a channel's editor keeps that choice.</p>"),
+    html("<div class=\"card service-card\">"),
+    generateCaptureSources(listing),
     html("</div>"),
     html("</div>"),
     html("<aside class=\"services-panel-side\" aria-label=\"How this list is used\">"),

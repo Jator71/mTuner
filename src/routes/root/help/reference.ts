@@ -71,8 +71,8 @@ export function referencePieces(): Readonly<Record<HelpPiecesOf<"reference">, He
       body: html("<p>mTuner keeps its settings, channels and logins in one folder, its data folder...<code>.mtuner</code> in your home folder ",
         "unless you chose another place for it. With Docker, it's the container's volume.</p>",
         table([ "In the data folder", "What it holds", "Comes along in" ], [
-          [ html("<code>config.json</code>"), html("Your settings, plus your list of services with its anchors, the automatic login switches, the predefined ",
-            "channels you turned off, and the table's columns and sort"), html("<strong>Download Settings</strong>") ],
+          [ html("<code>config.json</code>"), html("Your settings, plus your list of services with its anchors, the automatic login and Force Capture switches, the ",
+            "predefined channels you turned off, and the table's columns and sort"), html("<strong>Download Settings</strong>") ],
           [ html("<code>channels.json</code>"), html("The channels you added, your changes to predefined channels, and each channel's source order, switches and ",
             "anchors"), html("<strong>Download Channels</strong>") ],
           [ html("<code>profiles.json</code>"), html("Your custom profiles, and the sites you've pointed at a profile"), html("Neither...<strong>Export</strong> ",

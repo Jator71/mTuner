@@ -205,6 +205,7 @@ describe("the page's words for the service list and channel sources", () => {
     const api = renderHelp();
 
     for(const route of [ "POST /config/service-order", "POST /config/automatic-ranking", "POST /config/service-anchors", "POST /config/automatic-login",
+      "POST /config/capture-sources",
       "GET /config/services-panel", "PUT /config/channels/:key/sources", "GET /config/channels/:key/login-panel", "POST /config/channels/reset-sources",
       "POST /config/channels/restore-sources", "POST /config/channels/services-prompt-closed" ]) {
 

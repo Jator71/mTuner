@@ -628,7 +628,8 @@ export function generateChannelFieldGroups(idPrefix: string, options: AdvancedFi
   const forceCaptureModifiedDot = forceCaptureModified ? CHANNEL_MODIFIED_DOT : "";
   const forceCaptureDefaultAttr = channelDefaultAttribute(defs?.forceCapture);
   const forceCaptureHint = showHints ?
-    "When checked, this channel always uses screen capture, skipping native HLS streaming. Useful for sites whose native stream misbehaves." :
+    html("When checked, this channel always uses screen capture, skipping native HLS streaming. Useful for sites whose native stream misbehaves. ",
+      "To capture every channel of a source, use Force Capture on the Services tab.") :
     undefined;
 
   lineup.push(html("<div class=\"form-row form-row-checkbox\">"));

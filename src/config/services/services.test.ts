@@ -11,15 +11,15 @@
  */
 
 import { CONFIG, initializeConfiguration } from "../settings/configuration.ts";
-import { CUSTOM_SOURCE_TOKEN, PREDEFINED_SUFFIX, applyServiceOrder, buildServiceGroups, countOwnOrders, defaultServiceOrder, findPredefinedByDomain, findServiceEntry,
-  getAllServiceTags, getCanonicalKey, getChannelAvailability, getChannelServiceLabel, getChannelServiceTags, getChannelSource, getChannelSources, getDefaultSourceRows,
-  getEffectiveOrder, getFirstSource, getProfilePicker, getResolvedChannel, getServiceDisplayName, getServiceGroup, getServiceOrder, getServiceTagForChannel,
-  getSiteAskPages, getSourceDomain, getSourceLabel, getSourceRows, getSourceSignInSubject, getTuneWalk, getUnlistedSources, hasAlternativeService, hasOwnOrder,
-  hasPredefinedSuffix, isAutomaticLoginInEffect, isAutomaticLoginSwitchOn, isAutomaticRanking, isChannelAvailableByService, isChannelWebsite, isSameService,
-  isServiceAnchored, isServiceTagEnabled, isServiceVariant, isSourceAnchored, linksThroughTvProvider, listChannelSources, mapChoiceSources, mutateAutomaticLoginService,
-  mutateServiceAnchor, mutateServiceOrder, offersAutomaticLogin, rankListedSources, readNameCarry, readTuneWalk, resolvePredefinedVariant, resolveServiceTag,
-  resolveSignInSubject, resolveSourceIcon, setAutomaticLoginListObserver, setChannelSources, setServiceOrder, setServiceOrderObserver, shortestFirst,
-  wouldBeCustomSource } from "./services.ts";
+import { CUSTOM_SOURCE_TOKEN, PREDEFINED_SUFFIX, applyServiceOrder, buildServiceGroups, captureSourceOf, countOwnOrders, defaultServiceOrder,
+  findPredefinedByDomain, findServiceEntry, getAllServiceTags, getCanonicalKey, getChannelAvailability, getChannelServiceLabel, getChannelServiceTags,
+  getChannelSource, getChannelSources, getDefaultSourceRows, getEffectiveOrder, getFirstSource, getProfilePicker, getResolvedChannel, getServiceDisplayName,
+  getServiceGroup, getServiceOrder, getServiceTagForChannel, getSiteAskPages, getSourceDomain, getSourceLabel, getSourceRows, getSourceSignInSubject, getTuneWalk,
+  getUnlistedSources, hasAlternativeService, hasOwnOrder, hasPredefinedSuffix, isAutomaticLoginInEffect, isAutomaticLoginSwitchOn, isAutomaticRanking,
+  isCaptureForced, isChannelAvailableByService, isChannelWebsite, isSameService, isServiceAnchored, isServiceTagEnabled, isServiceVariant, isSourceAnchored,
+  linksThroughTvProvider, listChannelSources, mapChoiceSources, mutateAutomaticLoginService, mutateServiceAnchor, mutateServiceOrder, offersAutomaticLogin,
+  rankListedSources, readNameCarry, readTuneWalk, resolvePredefinedVariant, resolveServiceTag, resolveSignInSubject, resolveSourceIcon,
+  setAutomaticLoginListObserver, setChannelSources, setServiceOrder, setServiceOrderObserver, shortestFirst, wouldBeCustomSource } from "./services.ts";
 import type { ChannelSourceChoice, Nullable, PixelSize, ResolvedChannelMap, SignInSubject } from "../../types/index.ts";
 import { DOMAIN_CONFIG, SIGN_INS, getSignInForDomain } from "../../providers/registry.ts";
 import { LOG, extractDomain } from "../../utils/index.ts";
@@ -408,6 +408,43 @@ describe("offersAutomaticLogin and linksThroughTvProvider", () => {
     assert.deepEqual(ROUTE_IDS.filter((id) => linksThroughTvProvider(id)), [], "a route record's switch logs back in with the password Chrome saved");
     assert.deepEqual(NEITHER_IDS.filter((id) => linksThroughTvProvider(id)), [], "a record serving no switch takes neither form");
     assert.equal(linksThroughTvProvider("no-such-service"), false);
+  });
+});
+
+describe("isCaptureForced", () => {
+
+  const XUMO = "https://play.xumo.com/live-guide/abc";
+
+  afterEach(() => {
+
+    CONFIG.channels.captureSources = [];
+  });
+
+  test("a source is its service's tag, or its domain on a site that is no service of its own", () => {
+
+    assert.equal(captureSourceOf({ url: "https://www.hulu.com/live" }), "hulu");
+    assert.equal(captureSourceOf({ url: XUMO }), "xumo.com");
+  });
+
+  test("a source's switch captures its channels alone, now and at the next read", () => {
+
+    assert.equal(isCaptureForced({ url: XUMO }), false);
+
+    CONFIG.channels.captureSources = ["xumo.com"];
+
+    assert.equal(isCaptureForced({ url: XUMO }), true);
+    assert.equal(isCaptureForced({ url: "https://pluto.tv/us/live-tv/abc" }), false, "another site stays as it was");
+  });
+
+  test("a stream method of the source's own wins, and the channel's Force capture still counts with the switch off", () => {
+
+    assert.equal(isCaptureForced({ forceCapture: true, url: XUMO }), true);
+    assert.equal(isCaptureForced({ capture: false, forceCapture: true, url: XUMO }), false);
+
+    CONFIG.channels.captureSources = ["xumo.com"];
+
+    assert.equal(isCaptureForced({ capture: false, url: XUMO }), false);
+    assert.equal(isCaptureForced({ capture: true, url: XUMO }), true);
   });
 });
 

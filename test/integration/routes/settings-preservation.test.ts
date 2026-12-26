@@ -217,6 +217,7 @@ const SEED_VALUES: Record<string, unknown> = {
   "channels.anchoredServices": [ "hulu", "sling" ],
   "channels.automaticLoginServices": [ "cox", "hulu" ],
   "channels.automaticRanking": true,
+  "channels.captureSources": [ "hulu", "xumo.com" ],
   "channels.channelSortDirection": "desc",
   "channels.channelSortField": "channelNumber",
   "channels.disabledPredefined": [ "abc-hulu", "nbc-yttv" ],

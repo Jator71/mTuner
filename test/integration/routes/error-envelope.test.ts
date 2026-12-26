@@ -166,6 +166,8 @@ const ENDPOINT_SPECS: readonly EndpointSpec[] = [
     registeredPath: "/config/service-anchors", requestPath: "/config/service-anchors" },
   { body: { enabled: "on", service: "hulu" }, expectedField: "error", expectedStatus: 400, method: "POST",
     registeredPath: "/config/automatic-login", requestPath: "/config/automatic-login" },
+  { body: { enabled: "on", source: "hulu" }, expectedField: "error", expectedStatus: 400, method: "POST",
+    registeredPath: "/config/capture-sources", requestPath: "/config/capture-sources" },
 
   // Tags - tags.ts.
   { body: {}, expectedField: "error", expectedStatus: 400, method: "POST", registeredPath: "/config/tags", requestPath: "/config/tags" },
@@ -673,6 +675,7 @@ const BODY_ROUTES: readonly BodyRoute[] = [
   { method: "POST", registeredPath: "/config/automatic-ranking", requestPath: "/config/automatic-ranking" },
   { method: "POST", registeredPath: "/config/service-anchors", requestPath: "/config/service-anchors" },
   { method: "POST", registeredPath: "/config/automatic-login", requestPath: "/config/automatic-login" },
+  { method: "POST", registeredPath: "/config/capture-sources", requestPath: "/config/capture-sources" },
 
   // Tags, browse and import - tags.ts, browse.ts and importExport.ts.
   { method: "POST", registeredPath: "/config/tags", requestPath: "/config/tags" },

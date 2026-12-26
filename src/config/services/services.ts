@@ -9,7 +9,7 @@ import { CHANNEL_WEBSITE_TAG, compareServiceNames, orderWalk } from "./services.
 import { CONFIG, writeProcessFields } from "../settings/configuration.ts";
 import type { ChangeRejection, ConfigChange } from "../settings/reactivity.ts";
 import { DOMAIN_CONFIG, getSignIn, getSignInSubject, getSignInSubjectForDomain } from "../../providers/registry.ts";
-import { LOG, domainOfHostname, extractDomain, ownEntry, siteNameOfUrl, tellObserver } from "../../utils/index.ts";
+import { LOG, domainOfHostname, extractDomain, ownEntry, siteNameOfDomain, siteNameOfUrl, tellObserver } from "../../utils/index.ts";
 import { PREDEFINED_CHANNELS, hasSiteEntry } from "../channels/catalog.ts";
 import { anySignInNeedsLogin, getSignInState } from "./health/signInHealth.ts";
 import { getDomainConfig, resolveSiteIcon } from "../profiles/profiles.ts";
@@ -744,6 +744,123 @@ export function isServiceAnchored(tag: string): boolean {
 export function isAnyServiceAnchored(): boolean {
 
   return CONFIG.channels.anchoredServices.length > 0;
+}
+
+/**
+ * mTuner: names the source a channel tunes for the Services tab's Force Capture switches: its service's tag, or for a site with no service of its own, such as
+ * Xumo, the site's domain, because every such site shares Channel Website's tag.
+ * @param channel - The source's profile and URL.
+ * @returns The service tag or the domain.
+ */
+export function captureSourceOf(channel: Pick<Channel, "profile" | "url">): string {
+
+  const tag = resolveServiceTag(channel);
+
+  return (tag === CHANNEL_WEBSITE_TAG) ? extractDomain(channel.url) : tag;
+}
+
+/**
+ * mTuner: checks whether a source's Force Capture switch is on. The list is read from the running configuration at each call, so a switch reaches the next tune.
+ * @param source - The source, as captureSourceOf names it.
+ * @returns True when the source's channels are captured.
+ */
+export function isCaptureSource(source: string): boolean {
+
+  return CONFIG.channels.captureSources.includes(source);
+}
+
+/**
+ * mTuner: reports whether a source streams by capturing its page: its own stream method when it sets one, else the channel's Force capture or its source's
+ * Force Capture switch on the Services tab.
+ * @param channel - The source's resolved entry.
+ * @returns True when the source always captures.
+ */
+export function isCaptureForced(channel: Pick<ResolvedChannel, "capture" | "forceCapture" | "profile" | "url">): boolean {
+
+  return channel.capture ?? ((channel.forceCapture === true) || isCaptureSource(captureSourceOf(channel)));
+}
+
+/**
+ * mTuner: turns one source's Force Capture switch on or off through one process write, each save adding or dropping its own source alone.
+ * @param source - The source, as captureSourceOf names it.
+ * @param enabled - Whether the source's channels are always captured.
+ * @returns Whether the file took the write.
+ */
+export async function mutateCaptureSource(source: string, enabled: boolean): Promise<ProcessWriteResult> {
+
+  return writeProcessFields((stored) => ({ "channels.captureSources": withListedTag(stored.channels?.captureSources, source, enabled) }));
+}
+
+/**
+ * mTuner: a source as the Services tab's Force Capture card lists it.
+ */
+export interface CaptureSource {
+
+  // How many enabled channels hold a source on it that is not switched off.
+  readonly channels: number;
+
+  // How many of those channels hold one there whose own stream method keeps the site's stream, which the switch leaves alone.
+  readonly exceptions: number;
+
+  // The source, as captureSourceOf names it.
+  readonly id: string;
+
+  readonly name: string;
+}
+
+/**
+ * mTuner: lists the sources the given channels use, and any whose switch is on though no channel uses it now, so it can be turned off.
+ * @param canonicalKeys - The channels to count, by canonical key.
+ * @returns The sources, by name.
+ */
+export function listCaptureSources(canonicalKeys: Iterable<string>): CaptureSource[] {
+
+  const counts = new Map<string, { channels: number; exceptions: number }>();
+  const names = new Map(getAllServiceTags().filter(({ tag }) => tag !== CHANNEL_WEBSITE_TAG).map(({ displayName, tag }) => [ tag, displayName ]));
+
+  for(const canonicalKey of canonicalKeys) {
+
+    // Whether each source the channel uses holds an exception, so a channel with two entries on one source counts once.
+    const used = new Map<string, boolean>();
+    const off = new Set(channelSources.get(canonicalKey)?.off);
+
+    for(const { key } of listChannelSources(canonicalKey)) {
+
+      const channel = off.has(key) ? undefined : resolveLookupChannel(key);
+
+      if(!channel?.url) {
+
+        continue;
+      }
+
+      const id = captureSourceOf(channel);
+
+      used.set(id, (used.get(id) ?? false) || (channel.capture === false));
+
+      if(!names.has(id)) {
+
+        names.set(id, getServiceDisplayName(channel.url));
+      }
+    }
+
+    for(const [ id, isException ] of used) {
+
+      const { channels, exceptions } = counts.get(id) ?? { channels: 0, exceptions: 0 };
+
+      counts.set(id, { channels: channels + 1, exceptions: exceptions + (isException ? 1 : 0) });
+    }
+  }
+
+  for(const id of CONFIG.channels.captureSources) {
+
+    if(!counts.has(id)) {
+
+      counts.set(id, { channels: 0, exceptions: 0 });
+    }
+  }
+
+  return Array.from(counts, ([ id, count ]) => ({ ...count, id, name: names.get(id) ?? siteNameOfDomain(id) }))
+    .sort((a, b) => compareServiceNames(a.name, b.name) || compareServiceNames(a.id, b.id));
 }
 
 /**

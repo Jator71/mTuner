@@ -106,6 +106,7 @@ export const DEFAULTS: Config = {
     anchoredServices: [],
     automaticLoginServices: [],
     automaticRanking: false,
+    captureSources: [],
     channelSortDirection: "asc",
     channelSortField: "name",
     disabledPredefined: [],
